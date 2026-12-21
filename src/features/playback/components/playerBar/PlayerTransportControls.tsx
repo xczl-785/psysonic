@@ -54,9 +54,14 @@ export function PlayerTransportControls({
     s => s.items.find(i => i.id === 'shuffle')?.visible !== false,
   );
 
-  const mode = usePlayerBarAnchoredPopover(230);
-  const modeIsOpen = mode.open && !isRadio;
-  const { popRef: modePopoverRef } = mode;
+  const {
+    open: modeOpen,
+    btnRef: modeButtonRef,
+    popRef: modePopoverRef,
+    popStyle: modePosition,
+    toggleOpen: toggleMode,
+  } = usePlayerBarAnchoredPopover(230);
+  const modeIsOpen = modeOpen && !isRadio;
   useEffect(() => {
     if (modeIsOpen) modePopoverRef.current?.querySelector('button')?.focus();
   }, [modeIsOpen, modePopoverRef]);
@@ -84,19 +89,19 @@ export function PlayerTransportControls({
       )}
       <button
         type="button"
-        ref={mode.btnRef}
-        className={`player-btn player-btn-sm player-mode-btn${mode.open || (showShuffle && shuffleMode) || repeatMode !== 'off' ? ' active' : ''}`}
+        ref={modeButtonRef}
+        className={`player-btn player-btn-sm player-mode-btn${modeOpen || (showShuffle && shuffleMode) || repeatMode !== 'off' ? ' active' : ''}`}
         aria-label={t('player.playbackMode')}
         aria-expanded={modeIsOpen}
         data-tooltip={[repeatLabel, showShuffle ? shuffleLabel : undefined].filter(Boolean).join(' · ')}
-        onClick={mode.toggleOpen}
+        onClick={toggleMode}
         disabled={isRadio}
       >
         {showShuffle && shuffleMode ? <Shuffle size={16} /> : repeatMode === 'one' ? <Repeat1 size={16} />
           : repeatMode === 'all' ? <Repeat size={16} /> : <ListOrdered size={16} />}
       </button>
       {modeIsOpen && createPortal(
-        <div className="player-overflow-menu player-mode-popover" ref={mode.popRef} style={mode.popStyle}>
+        <div className="player-overflow-menu player-mode-popover" ref={modePopoverRef} style={modePosition}>
           {showShuffle && (
             <button type="button"
               className={`player-overflow-menu-btn${shuffleMode ? ' active' : ''}`}
