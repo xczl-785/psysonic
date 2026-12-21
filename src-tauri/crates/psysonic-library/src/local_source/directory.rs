@@ -1,7 +1,7 @@
 //! Browse the published directory snapshot. IPC arguments are catalog keys,
 //! never filesystem paths to open or canonicalize.
-use super::{LibraryStore, require_local_key};
-use rusqlite::{OptionalExtension, params};
+use super::{require_local_key, LibraryStore};
+use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, specta::Type)]
@@ -67,14 +67,15 @@ pub fn list_directory(
                  WHERE server_id=?1 AND root_id=?2 AND parent=?3
                  ORDER BY name COLLATE NOCASE,path",
             )?;
-            query
+            let rows = query
                 .query_map(params![server_key, root_id, relative_dir], |row| {
                     Ok(LocalDirectoryChild {
                         path: row.get(0)?,
                         name: row.get(1)?,
                     })
                 })?
-                .collect::<rusqlite::Result<Vec<_>>>()?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            rows
         };
         let tracks = {
             let mut query = tx.prepare_cached(
@@ -83,7 +84,7 @@ pub fn list_directory(
                  WHERE f.server_id=?1 AND f.root_id=?2 AND f.directory=?3 AND t.deleted=0
                  ORDER BY t.server_path COLLATE NOCASE,t.id",
             )?;
-            query
+            let rows = query
                 .query_map(params![server_key, root_id, relative_dir], |row| {
                     let value: String = row.get(0)?;
                     serde_json::from_str(&value).map_err(|err| {
@@ -94,7 +95,8 @@ pub fn list_directory(
                         )
                     })
                 })?
-                .collect::<rusqlite::Result<Vec<_>>>()?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            rows
         };
         tx.commit()?;
         Ok(LocalDirectory {

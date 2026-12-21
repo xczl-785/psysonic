@@ -49,8 +49,8 @@ pub(super) fn collect(
                     .map_err(|e| format!("{}: {e}", path.display()))?;
                 if kind.is_dir() {
                     if known.get(&path).is_none_or(|owner| *owner == root_index) {
-                        if let Ok(relative) = path.strip_prefix(root_path)
-                            && let Some(relative) = relative.to_str()
+                        if let Some(relative) =
+                            path.strip_prefix(root_path).ok().and_then(Path::to_str)
                         {
                             directories.push((
                                 root.id.clone(),
