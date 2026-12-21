@@ -5,7 +5,7 @@
 - **id**: `playlists`
 - **name**: 歌单管理
 
-责任：拥有者明确的服务端歌单及其内容、智能规则和展示组织；队列、共享、离线及设备同步有独立所有者。
+责任：拥有者明确的原生或服务端歌单及其内容、智能规则和展示组织；队列、共享、离线及设备同步有独立所有者。
 
 ## Current Rules
 
@@ -27,6 +27,13 @@
 
 **Evidence**:
 - `src/features/playlist/store/playlistFolderStore.ts`、`src/features/playlist/store/playlistTagStore.ts`、`src/features/playlist/hooks/usePlaylistSelection.ts`
+
+### PL-04: 原生普通歌单与 M3U。
+
+原生歌单由 SQLite 持久化；支持创建、改名、删除、增删曲目及排序。M3U/M3U8 按原生库路径匹配导入，忽略无法匹配的条目；导出不可覆盖现有文件，不修改音频。原生歌单只收同一所有者的曲目，不能把混合队列直接存为跨来源原生歌单；纯原生来源不显示远端智能歌单。
+
+**Evidence**:
+- `src-tauri/src/local_playlists.rs`；`src/features/playlist/utils/playlistOwnedMutation.ts`。
 
 ## 验证边界
 源码核对；未运行服务器写回或多服编辑。
