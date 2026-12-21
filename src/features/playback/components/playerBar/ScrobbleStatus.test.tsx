@@ -22,7 +22,7 @@ vi.mock('@/features/playback/store/scrobbleActions', () => ({
 
 vi.mock('@/features/offline', () => ({
   useOfflineBrowseStatus,
-  offlineActionPolicy: (_surface: string, offline: boolean) => ({ canScrobble: !offline }),
+  useOfflineActionPolicy: (_surface: string, offline: boolean) => ({ canScrobble: !offline }),
 }));
 
 const account = (over: Partial<PersistedAccount> = {}): PersistedAccount => ({

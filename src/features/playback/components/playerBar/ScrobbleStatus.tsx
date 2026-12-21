@@ -18,6 +18,10 @@ import { useAuthStore } from '@/store/authStore';
 
 const POPOVER_WIDTH = 280;
 
+function useNativeScrobbleHidden() {
+  return useAuthStore(s => s.servers.some(server => server.id === s.activeServerId && server.kind === 'local'));
+}
+
 function useScrobbleStatusState(t: TFunction, trackProgress: boolean) {
   const [heardPercent, setHeardPercent] = useState(() =>
     Math.round(getPlaybackProgressSnapshot().progress * 100),
@@ -216,6 +220,7 @@ export function ScrobbleActionButton({
 }: ScrobbleActionButtonProps) {
   const { open, setOpen, toggleOpen, popStyle, btnRef, popRef } =
     usePlayerBarAnchoredPopover(POPOVER_WIDTH);
+  const native = useNativeScrobbleHidden();
   const forceButtonRef = useRef<HTMLButtonElement>(null);
   const blockedStatusRef = useRef<HTMLDivElement>(null);
   const { scrobbled, blockedReason, canScrobble, privateMode } = useScrobbleStatusState(t, false);
@@ -234,6 +239,8 @@ export function ScrobbleActionButton({
   useEffect(() => {
     if (open) (forceButtonRef.current ?? blockedStatusRef.current ?? focusablesIn(popRef.current)[0])?.focus();
   }, [blockedReason, open, popRef]);
+
+  if (native) return null;
 
   const force = () => {
     if (blockedReason == null) forceScrobbleCurrentTrack(canScrobble);
@@ -293,6 +300,8 @@ export function ScrobbleActionButton({
 export function ScrobbleMenuSection({ t, onDone }: { t: TFunction; onDone: () => void }) {
   const { blockedReason, canScrobble } = useScrobbleStatusState(t, false);
   const openSettings = useOpenScrobbleSettings(onDone);
+  const native = useNativeScrobbleHidden();
+  if (native) return null;
   return (
     <div className="player-scrobble-popover player-scrobble-popover--inline">
       <ScrobbleMenuContent
