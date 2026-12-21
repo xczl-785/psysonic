@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/capability-schema.json",
+  "identifier": "macos-window-theme",
+  "description": "Allow the main macOS window to sync its native appearance with the app theme",
+  "platforms": ["macOS"],
+  "windows": ["main"],
+  "permissions": ["core:window:allow-set-theme"]
+}

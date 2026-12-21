@@ -33,6 +33,12 @@ function setDark(next: boolean): void {
   emit();
 }
 
+/** Once an app-owned appearance is cleared, re-read the unforced OS theme. */
+export async function refreshSystemPrefersDark(isCurrent: () => boolean): Promise<void> {
+  const theme = await getCurrentWindow().theme();
+  if (isCurrent()) setDark(theme === 'dark');
+}
+
 /** Begin watching once the first subscriber mounts (idempotent). */
 function start(): void {
   if (started) return;

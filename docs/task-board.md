@@ -18,5 +18,5 @@
 
 - **Wave 1**：NetEase 明暗主题、双栏与队列抽屉、双行播放器、核心导航。
 - **Wave 2**：黑胶与同步歌词、曲目/收藏/歌单/专辑页面一致性。
-- **交付**：`feat/ui-redesign` 交审，验收前不合入 `personal`，上游同步分支不动。
+- **交付**：两波已通过界面验收，定向修整后合入 `origin/personal`；上游同步分支不动。
 - [能力入口](../capabilities/appearance.md#theme-04-桌面主界面与播放展示各有一层)

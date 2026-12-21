@@ -7,6 +7,7 @@ import { useInstalledThemesStore } from './store/installedThemesStore';
 import { gateInjectedThemes, syncInjectedThemes } from '@/lib/themes/themeInjection';
 import { bumpThemeRevision } from '@/lib/themes/themeRevision';
 import { reconcileThemeAssetsOnStartup } from '@/app/themeAssetStartup';
+import { useNativeWindowAppearance } from '@/app/hooks/useNativeWindowAppearance';
 import { useThemeScheduler } from '@/app/hooks/useThemeScheduler';
 import { useFontStore } from './store/fontStore';
 import { getWindowKind } from './app/windowKind';
@@ -19,6 +20,8 @@ export default function App() {
   const themeDay = useThemeStore(s => s.themeDay);
   const themeNight = useThemeStore(s => s.themeNight);
   const effectiveTheme = useThemeScheduler();
+  const followsSystem = useThemeStore(s => s.enableThemeScheduler && s.schedulerMode === 'system');
+  useNativeWindowAppearance(effectiveTheme, followsSystem);
   const font = useFontStore(s => s.font);
   const buttonSize = useThemeStore(s => s.buttonSize);
   const installedThemes = useInstalledThemesStore(s => s.themes);

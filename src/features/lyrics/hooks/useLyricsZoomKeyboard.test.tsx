@@ -35,6 +35,15 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('one contextual lyrics keyboard owner', () => {
+  it('keeps keyboard sizing and reset available in the vinyl dialog without a size badge', () => {
+    const { getByRole } = render(<section role="dialog" className="vinyl-player"><Surface fullscreen /></section>);
+    const target = getByRole('button');
+    expect(key(target).defaultPrevented).toBe(true);
+    expect(useAuthStore.getState().lyricsScale).toBe(1.1);
+    expect(key(target, { key: '0' }).defaultPrevented).toBe(true);
+    expect(useAuthStore.getState().lyricsScale).toBe(1);
+  });
+
   it('rejects retained focus and hover inside a fully clipped zero-width sidebar, then restores on reopen', () => {
     // jsdom leaves computed overflowX/Y as "visible" for the shorthand;
     // spell out the actual browser-computed clipping axes in this fixture.

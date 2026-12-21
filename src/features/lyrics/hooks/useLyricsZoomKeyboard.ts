@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { lyricsZoomAction } from '@/lib/media/lyricsAppearance';
 import { applyLyricsZoom } from './useLyricsAppearance';
 
-const FULLSCREEN_HOST = '.fs-player, .fsp, .fsp2-player';
+const FULLSCREEN_HOST = '.fs-player, .fsp, .fsp2-player, .vinyl-player';
 interface Scope { node: HTMLDivElement; fullscreen: boolean; hovered: boolean }
 const scopes = new Set<Scope>();
 const CLIPPING_OVERFLOW = new Set(['hidden', 'clip', 'auto', 'scroll', 'overlay']);

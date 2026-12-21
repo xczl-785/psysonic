@@ -22,9 +22,13 @@ Settings → Themes 管主题；Appearance 负责字体和缩放，Personalisati
 
 关闭调度回手选；开启可按本地时钟或系统深浅色，前者按分钟、后者随系统变化。Linux 可读桌面调色板，也可用 `PSYSONIC_PALETTE_FILE`；不视为跨平台承诺。选择顶栏亮/暗按钮会立即手动切换到对应 NetEase 主题，并停用自动切换与桌面跟随，但保留调度时段和日夜主题。
 
+手动使用 NetEase 主题时，macOS 主窗口的原生外观同步明暗；系统调度模式仍读取系统偏好。
+
 **Evidence**:
-- `src/app/ThemeToggle.tsx`、`src/app/ThemeToggle.test.tsx`
-- `src/store/themeStore.ts`（`getScheduledTheme`）、`src/app/hooks/useThemeScheduler.ts`、`src-tauri/src/desktop_palette.rs`
+- `src/app/hooks/useNativeWindowAppearance.ts`
+- `src/app/hooks/useNativeWindowAppearance.test.tsx`
+- `src/app/ThemeToggle.tsx`
+- `src/app/hooks/useThemeScheduler.ts`
 ### THEME-03: 字体、尺度、布局。
 
 字体（含 OpenDyslexic）和 UI 缩放独立于主题；个性化配置侧栏、首页、艺人/专辑/歌单/收藏、播放器和队列工具栏。
@@ -34,7 +38,7 @@ Settings → Themes 管主题；Appearance 负责字体和缩放，Personalisati
 
 ### THEME-04: 桌面主界面与播放展示各有一层。
 
-默认左侧为核心曲库导航，默认根路径打开首个可见曲库页。隐藏项仍可在个性化恢复。桌面队列默认收起，由底栏按钮打开，打开时叠在内容区上；不重排列宽。底栏保留原有播放、时间和来源逻辑。底栏封面与歌词按钮进入全屏播放器，新配置默认使用黑胶模式；旧 Minimal 作为曾经的默认会迁移为黑胶，仍可在 Appearance 中重新选择。黑胶只读取播放态驱动唱片与唱臂，歌词沿用既有来源、时间轴和跳转；系统减少动态效果时不做唱片动画。
+默认左侧为核心曲库导航，默认根路径打开首个可见曲库页。隐藏项仍可在个性化恢复。桌面队列默认收起，由底栏按钮打开，打开时叠在内容区上；不重排列宽。底栏保留原有播放、时间和来源逻辑。底栏封面与歌词按钮进入全屏播放器，新配置默认使用黑胶模式；旧 Minimal 作为曾经的默认会迁移为黑胶，仍可在 Appearance 中重新选择。黑胶只读取播放态驱动唱片与唱臂，歌词沿用既有来源、时间轴和跳转，黑胶页面不常驻显示歌词字号比例；系统减少动态效果时不做唱片动画。
 
 **Evidence**:
 - `src/app/AppShell.tsx`、`src/app/QueueDrawer.tsx`、`src/features/sidebar/store/sidebarStore.ts`。

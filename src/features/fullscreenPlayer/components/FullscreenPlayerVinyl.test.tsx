@@ -6,7 +6,7 @@ import { makeTrack } from '@/test/helpers/factories';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import FullscreenPlayerVinyl from './FullscreenPlayerVinyl';
 
-vi.mock('./FsLyricsApple', () => ({ FsLyricsApple: () => <span>Real lyrics rail boundary</span> }));
+vi.mock('./FsLyricsApple', () => ({ FsLyricsApple: ({ showScaleBadge = true }: { showScaleBadge?: boolean }) => showScaleBadge ? <span>100%</span> : null }));
 vi.mock('@/cover/usePlaybackCoverArt', () => ({
   usePlaybackCoverArt: () => ({ src: '/known-art.png', cacheKey: 'fixture' }),
 }));
@@ -26,6 +26,7 @@ describe('FullscreenPlayerVinyl', () => {
     expect(ui.getByRole('heading', { name: 'Fixture song' })).toBeVisible();
     expect(dialog).not.toHaveAttribute('data-vinyl-playing');
     expect(dismiss).toHaveFocus();
+    expect(ui.queryByText('100%')).not.toBeInTheDocument();
     act(() => usePlayerStore.setState({ isPlaying: true }));
     expect(dialog).toHaveAttribute('data-vinyl-playing', 'true');
     act(() => usePlayerStore.setState({ isPlaying: false }));

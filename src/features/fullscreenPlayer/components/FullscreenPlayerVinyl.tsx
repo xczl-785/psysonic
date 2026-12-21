@@ -77,7 +77,7 @@ export default function FullscreenPlayerVinyl({ onClose, themeToggle }: { onClos
             <p>{[track.artist, track.album === track.title ? '' : track.album].filter(Boolean).join(' · ')}</p>}
         </div>
         <div className="vinyl-lyrics-lines">
-          <FsLyricsApple currentTrack={track} readable />
+          <FsLyricsApple currentTrack={track} readable showScaleBadge={false} />
         </div>
       </div>
       <div className="vinyl-transport">

@@ -27,8 +27,8 @@ import { isLyricsZoomWheel } from '@/lib/media/lyricsAppearance';
 // centres it. Word-sync runs imperatively (no React re-renders on every time tick).
 // User scroll pauses auto-scroll for 4 s then resumes.
 export const FsLyricsApple = memo(function FsLyricsApple({
-  currentTrack, readable = false,
-}: { currentTrack: Track | null; readable?: boolean }) {
+  currentTrack, readable = false, showScaleBadge = true,
+}: { currentTrack: Track | null; readable?: boolean; showScaleBadge?: boolean }) {
   const { t } = useTranslation();
   const appearance = useLyricsAppearance();
   const { scale, romanizationPrimary, appearanceRef, appearanceStyle } = appearance;
@@ -196,10 +196,11 @@ export const FsLyricsApple = memo(function FsLyricsApple({
   } : {};
 
   const isPlain = !hasSynced && !!plainLyrics;
+  const showSizeIndicator = showScaleBadge && appearance.showSizeIndicator;
 
   return (
-    <div className={`fsa-lyrics-surface${appearance.showSizeIndicator ? '' : ' fsa-lyrics-surface--no-size-indicator'}`} ref={keyboardRef}>
-      <LyricsZoomControls {...appearance} />
+    <div className={`fsa-lyrics-surface${showSizeIndicator ? '' : ' fsa-lyrics-surface--no-size-indicator'}`} ref={keyboardRef}>
+      <LyricsZoomControls {...appearance} showSizeIndicator={showSizeIndicator} />
     <div
       className={`fsa-lyrics-container${isPlain ? ' fsa-lyrics-container--plain' : ''}`}
       ref={setContainerRef}
