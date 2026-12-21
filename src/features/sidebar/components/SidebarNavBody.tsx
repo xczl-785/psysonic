@@ -95,9 +95,6 @@ export default function SidebarNavBody(props: Props) {
 
   return (
     <>
-        {!isCollapsed && !showLibraryPicker && (
-          <h2 className="sidebar-library-heading">{t('sidebar.library')}</h2>
-        )}
         {nowPlayingAtTop && nowPlayingLink}
         {!isCollapsed && showLibraryPicker && (
           <SidebarLibraryPicker

@@ -312,6 +312,9 @@ export default function Sidebar({
   return (
     <>
     <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
+      {!isCollapsed && !showLibraryPicker && (
+        <h2 className="sidebar-library-heading">{t('sidebar.library')}</h2>
+      )}
       <button
         className="collapse-btn"
         onClick={toggleCollapse}

@@ -289,13 +289,15 @@
 }
 
 .sidebar-library-heading {
-  /* A first-row title, not the small section label used farther down. */
+  /* Share the right header's row, independently of the nav scroll inset. */
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  min-height: 40px;
+  height: var(--shell-header-height, 64px);
+  box-sizing: border-box;
   margin: 0;
-  padding-inline: var(--space-3);
+  padding-inline: calc(2 * var(--space-3));
+  border-bottom: 1px solid transparent;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.25;

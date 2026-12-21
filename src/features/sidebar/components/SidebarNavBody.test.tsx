@@ -64,19 +64,17 @@ describe('SidebarNavBody library picker gate', () => {
     expect(screen.getByRole('button', { name: 'Library scope' })).toBeInTheDocument();
   });
 
-  it('shows the section label instead of the picker when showLibraryPicker is false', () => {
+  it('leaves the single-library header to the sidebar shell, with no duplicate label in the scroll area', () => {
     renderBody({ showLibraryPicker: false });
 
     expect(screen.queryByRole('button', { name: 'Library scope' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Library', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Library' })).not.toBeInTheDocument();
   });
 
-  it('keeps the Library title on the first row while Now Playing remains the first navigation link', () => {
+  it('keeps Now Playing as the first navigation link when pinned to the top', () => {
     renderBody({ showLibraryPicker: false, nowPlayingAtTop: true });
 
-    const heading = screen.getByRole('heading', { name: 'Library' });
-    const link = screen.getByRole('link', { name: 'Now Playing' });
-    expect(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('link')[0]).toHaveAccessibleName('Now Playing');
   });
 
   it('hides the picker and title when the sidebar is collapsed', () => {
