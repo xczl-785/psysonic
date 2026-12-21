@@ -743,6 +743,7 @@ export default function SearchBrowsePage() {
           {!perfFlags.disableMainstageVirtualLists && (
             <SongBrowseSection
               title={t('tracks.browseTitle')}
+              hideCount={songBrowse.complete && !tracksSearchActive && !perfFlags.disableMainstageHero}
               emptyBrowseText={t('tracks.browseUnsupported')}
               searchActive={tracksSearchActive}
               songs={songBrowse.songs}

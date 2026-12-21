@@ -7,6 +7,7 @@ interface Props {
   title?: string;
   emptyBrowseText?: string;
   searchActive?: boolean;
+  hideCount?: boolean;
   songs: SubsonicSong[];
   hasMore: boolean;
   loading: boolean;
@@ -19,6 +20,7 @@ export default function SongBrowseSection({
   title,
   emptyBrowseText,
   searchActive = false,
+  hideCount = false,
   songs,
   hasMore,
   loading,
@@ -34,13 +36,13 @@ export default function SongBrowseSection({
       {title && !searchActive && (
         <h2 className="section-title virtual-song-list-title">{title}</h2>
       )}
-      <div className="virtual-song-list-toolbar">
+      {!hideCount && <div className="virtual-song-list-toolbar">
         <div className="virtual-song-list-meta">
           {songs.length > 0 && (
             <span>{t('tracks.count', { count: songs.length })}{hasMore ? '+' : ''}</span>
           )}
         </div>
-      </div>
+      </div>}
 
       {showEmptyBrowse ? (
         <div className="virtual-song-list-empty">
