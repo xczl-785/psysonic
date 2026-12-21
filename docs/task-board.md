@@ -11,5 +11,5 @@
 
 - **M3**：[收藏与评分](../capabilities/library-and-search.md#lib-05-原生收藏和评分归具体来源)、[普通歌单与 M3U](../capabilities/playlists.md#pl-04-原生普通歌单与-m3u)、[播放记录与统计](../capabilities/listening-insights.md#current-rules)。
 - **M4**：[增量同步与移动识别](../capabilities/library-and-search.md#lib-04-原生曲库按用户所选根目录扫描并发布索引)、[本地和远端并存](../capabilities/server-connections.md#server-04-原生目录是一等来源不是一台服务器)。
-- **交付**：独立分支交审；验收前不合入 `personal`，不动上游同步分支。
+- **交付**：已验收并合入 `origin/personal`，上游同步分支不动。
 - [未安排事项](deferred/README.md#原生本地曲库)
