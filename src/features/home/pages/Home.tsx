@@ -403,6 +403,9 @@ export default function Home() {
       return Promise.all(pending).then(() => undefined);
     };
 
+    const localListeningScope = serverIds.some(id =>
+      servers.some(server => server.id === id && server.kind === 'local'),
+    );
     const cached = readHomeFeedCache(scopeKey, scopeVersion)
       ?? (offlineBrowseActive ? readHomeFeedCacheStale(scopeKey) : null);
     if (cached) {
@@ -423,7 +426,7 @@ export default function Home() {
       }
       // Keep this visit stable, but prepare a fresh snapshot so the next visit
       // is instant. Sync/reconnect refreshes also update the currently visible feed.
-      if (!offlineBrowseActive || syncRefresh || reconnectRefresh) {
+      if (!offlineBrowseActive || syncRefresh || reconnectRefresh || localListeningScope) {
         void (async () => {
           try {
             const freshLoad = startFreshHomeFeed();
@@ -438,7 +441,25 @@ export default function Home() {
             writeHomeFeedCache(fresh);
             const applyCurrentRefresh = syncRefresh || reconnectRefresh;
             if (applyCurrentRefresh) applyFeedSnapshot(fresh);
-            void patchChronologicalFeeds(freshLoad.chronological, applyCurrentRefresh);
+            else if (localListeningScope && sectionEnabled('mostPlayed')) {
+              // A previous visit's cache can predate a local listen. Refresh its
+              // ranked rail without replacing the already visible discovery feed.
+              const displayed = displayedSnapshotRef.current;
+              if (displayed?.scopeKey === scopeKey && displayed.scopeVersion === scopeVersion) {
+                applyFeedSnapshot({
+                  ...displayed,
+                  mostPlayed: fresh.mostPlayed,
+                  offsets: { ...displayed.offsets, mostPlayed: fresh.offsets.mostPlayed },
+                });
+              }
+            }
+            if (applyCurrentRefresh) void patchChronologicalFeeds(freshLoad.chronological, true);
+            else if (localListeningScope && freshLoad.chronological.recentlyPlayed) {
+              void freshLoad.chronological.recentlyPlayed.then(result => {
+                applyChronologicalResult('recentlyPlayed', result);
+              });
+              void patchChronologicalFeeds({ ...freshLoad.chronological, recentlyPlayed: null }, false);
+            } else void patchChronologicalFeeds(freshLoad.chronological, false);
             void warmHomeMainstageCovers(homeSnapshotForEnabledCoverWarm(
               fresh,
               getEffectiveEnabledSections(),

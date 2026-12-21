@@ -3,6 +3,7 @@ import { getAlbumListForServer, getRandomSongsForServer } from '@/lib/api/subson
 import type { SubsonicAlbum, SubsonicArtist, SubsonicSong } from '@/lib/api/subsonicTypes';
 import {
   libraryScopeListMainstageAlbums,
+  libraryScopeMostPlayed,
   type LibraryScopePair,
 } from '@/lib/api/library/scopeReads';
 import { albumToAlbum } from '@/lib/library/advancedSearchLocal';
@@ -14,6 +15,7 @@ import {
 import { readyLibraryServerKeys } from '@/lib/library/libraryReady';
 import { runLibraryLocalReadSingleFlight } from '@/lib/library/localReadSingleFlight';
 import { resolveIndexKey } from '@/lib/server/serverIndexKey';
+import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { shuffleArray } from '@/lib/util/shuffleArray';
 import type { HomeFeedOffsets, HomeFeedSnapshot } from '@/features/home/store/homeFeedCache';
 
@@ -85,6 +87,7 @@ interface HomeFeedLoaderDeps {
   getArtistsForServer: typeof getArtistsForServer;
   getRandomSongsForServer: typeof getRandomSongsForServer;
   libraryScopeListMainstageAlbums: typeof libraryScopeListMainstageAlbums;
+  libraryScopeMostPlayed: typeof libraryScopeMostPlayed;
   runLocalRandomSongs: typeof runLocalRandomSongs;
   runLocalRandomArtists: typeof runLocalRandomArtists;
   filterAlbumsByMixRatingsAcrossServers: <T extends OwnedAlbum>(
@@ -99,6 +102,7 @@ const defaultDeps: Omit<HomeFeedLoaderDeps, 'filterAlbumsByMixRatingsAcrossServe
   getArtistsForServer,
   getRandomSongsForServer,
   libraryScopeListMainstageAlbums,
+  libraryScopeMostPlayed,
   runLocalRandomSongs,
   runLocalRandomArtists,
   shuffle: shuffleArray,
@@ -442,15 +446,27 @@ async function loadServerAlbums(
   const startedAt = nowMs();
   if (size <= 0) return { items: [], durationMs: 0, outcome: 'skipped' };
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const request = deps.getAlbumListForServer(
-    serverId,
-    type,
-    size,
-    offset,
-    {},
-    HOME_REQUEST_TIMEOUT_MS,
-    browseScopeLibraryIdsForServer(scopes, serverId),
-  )
+  const libraryIds = browseScopeLibraryIdsForServer(scopes, serverId);
+  const localMostPlayed = type === 'frequent' && findServerByIdOrIndexKey(serverId)?.kind === 'local';
+  const request = (localMostPlayed
+    ? deps.libraryScopeMostPlayed({
+      scopes: [{ serverId, libraryIds: [...(libraryIds ?? [])] }],
+      limit: size,
+      offset,
+    }).then(({ albums }): SubsonicAlbum[] => albums.map(album => ({
+      id: album.id,
+      name: album.name,
+      artist: album.artist,
+      artistId: album.artistId ?? '',
+      coverArt: album.coverArtId ?? album.id,
+      playCount: album.playCount,
+      year: album.year ?? undefined,
+      songCount: 0,
+      duration: 0,
+    })))
+    : deps.getAlbumListForServer(
+      serverId, type, size, offset, {}, HOME_REQUEST_TIMEOUT_MS, libraryIds,
+    ))
     .then(albums => ({ albums, outcome: albums.length > 0 ? 'rows' as const : 'empty' as const }))
     .catch(() => ({ albums: [] as SubsonicAlbum[], outcome: 'error' as const }));
   const result = await Promise.race([
