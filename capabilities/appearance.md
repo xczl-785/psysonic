@@ -32,5 +32,13 @@ Settings → Themes 管主题；Appearance 负责字体和缩放，Personalisati
 **Evidence**:
 - `src/features/settings/components/AppearanceTab.tsx`、`src/store/fontStore.ts`（`psysonic_font`）、`src/features/settings/components/PersonalisationTab.tsx`
 
+### THEME-04: 桌面主界面与播放展示各有一层。
+
+默认左侧为核心曲库导航，默认根路径打开首个可见曲库页。隐藏项仍可在个性化恢复。桌面队列默认收起，由底栏按钮打开，打开时叠在内容区上；不重排列宽。底栏保留原有播放、时间和来源逻辑。底栏封面与歌词按钮进入全屏播放器，新配置默认使用黑胶模式；旧 Minimal 作为曾经的默认会迁移为黑胶，仍可在 Appearance 中重新选择。黑胶只读取播放态驱动唱片与唱臂，歌词沿用既有来源、时间轴和跳转；系统减少动态效果时不做唱片动画。
+
+**Evidence**:
+- `src/app/AppShell.tsx`、`src/app/QueueDrawer.tsx`、`src/features/sidebar/store/sidebarStore.ts`。
+- `src/features/playback/components/PlayerBar.tsx`、`src/features/fullscreenPlayer/components/FullscreenPlayerVinyl.tsx`、`src/features/fullscreenPlayer/components/FsLyricsApple.tsx`。
+
 ## 验证边界
-源码核对；未运行窗口或外部主题安装。
+真实窗口验收图和条件由交付记录收录；外部主题安装与 Windows/Linux 实机不在本轮。
