@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use psysonic_library::{LibraryRuntime, local_source};
+use psysonic_library::{local_source, LibraryRuntime};
 use tauri::State;
 
 #[tauri::command]
@@ -102,6 +102,40 @@ pub(crate) async fn local_library_track_directory(
     let store = Arc::clone(&runtime.store);
     tauri::async_runtime::spawn_blocking(move || {
         local_source::track_directory(&store, &server_key, &track_id)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_set_entity_starred(
+    runtime: State<'_, LibraryRuntime>,
+    server_id: String,
+    kind: String,
+    id: String,
+    starred: bool,
+) -> Result<(), String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::set_entity_starred(&store, &server_id, &kind, &id, starred)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_set_entity_rating(
+    runtime: State<'_, LibraryRuntime>,
+    server_id: String,
+    kind: String,
+    id: String,
+    rating: u8,
+) -> Result<(), String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::set_entity_rating(&store, &server_id, &kind, &id, rating)
     })
     .await
     .map_err(|err| err.to_string())?
