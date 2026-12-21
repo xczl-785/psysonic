@@ -108,7 +108,7 @@ async function runRefreshLoudnessForTrack(ref: AnalysisTrackRef, syncEngine: boo
           return;
         }
         markBackfillInFlight(ref, attempts + 1);
-        const url = nativeLocalTrackUrl(serverIndexKey, trackId)
+        const url = nativeLocalTrackUrl(serverIndexKey ?? '', trackId)
           ?? (serverIndexKey ? buildStreamUrlForServer(serverIndexKey, trackId) : buildStreamUrl(trackId));
         const priority = loudnessBackfillPriorityForTrack(
           ref,
