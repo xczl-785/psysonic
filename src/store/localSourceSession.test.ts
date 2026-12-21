@@ -49,3 +49,46 @@ describe('native source session', () => {
     expect(invoke.mock.calls.every(([command]) => command === 'local_library_refresh')).toBe(true);
   });
 });
+
+describe('background source publication', () => {
+  it('updates a configured local source while a remote source is active, without restoring stale roots', async () => {
+    const { applyLocalWatchUpdate } = await import('./localSourceSession');
+    const auth = useAuthStore.getState();
+    const id = auth.addServer({
+      kind: 'local', name: 'Local', localRoots: ['/Music'], url: '', username: '', password: '',
+    });
+    const remote = auth.addServer({ name: 'Remote', url: 'https://example.test', username: 'u', password: 'p' });
+    auth.setActiveServer(remote);
+    const watched = {
+      serverKey: id,
+      requestedRoots: ['/Music'],
+      folders: [{ id: 'music', name: 'Music', path: '/Music' }],
+      trackCount: 7,
+      skippedCount: 0,
+    };
+    applyLocalWatchUpdate(watched);
+    expect(useAuthStore.getState().activeServerId).toBe(remote);
+    expect(useAuthStore.getState().musicFoldersByServer[id]).toEqual([{ id: 'music', name: 'Music' }]);
+    expect(useLocalSourceScans.getState()[id]).toMatchObject({ phase: 'ready', trackCount: 7 });
+    auth.updateServer(id, { localRoots: [] });
+    applyLocalWatchUpdate({ ...watched, trackCount: 99 });
+    expect(useAuthStore.getState().servers.find(server => server.id === id)?.localRoots).toEqual([]);
+    expect(useLocalSourceScans.getState()[id]).toMatchObject({ phase: 'ready', trackCount: 7 });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('does not take over the visible state of an in-flight manual refresh', async () => {
+    const { applyLocalWatchUpdate } = await import('./localSourceSession');
+    const id = useAuthStore.getState().addServer({
+      kind: 'local', name: 'Local', localRoots: ['/Music'], url: '', username: '', password: '',
+    });
+    useLocalSourceScans.setState({ [id]: { phase: 'scanning' } });
+    applyLocalWatchUpdate({
+      serverKey: id, requestedRoots: ['/Music'],
+      folders: [{ id: 'music', name: 'Music', path: '/Music' }],
+      trackCount: 7, skippedCount: 0,
+    });
+    expect(useLocalSourceScans.getState()[id]).toEqual({ phase: 'scanning' });
+    expect(useAuthStore.getState().musicFoldersByServer[id] ?? []).toEqual([]);
+  });
+});

@@ -67,6 +67,7 @@ import { useHubConnection } from '@/features/hub';
 import { useShareBootstrap } from '@/features/share';
 import { DiscordBanner, useAccumulatedUsage } from '@/features/discordBanner';
 import { useAuthStore } from '../store/authStore';
+import { startLocalSourceWatches } from '../store/localSourceSession';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import '@/features/playback/store/previewPlayerVolumeSync';
 import '@/features/playback/store/queueResolverBridge';
@@ -106,6 +107,7 @@ export function AppShell() {
   useServerCapabilitiesProbe();
   useLibraryServerReachability();
   useMusicFoldersDiscovery();
+  useEffect(startLocalSourceWatches, []);
   useShareBootstrap();
   useAccumulatedUsage();
   const isFullscreenOpen = usePlayerStore(s => s.isFullscreenOpen);

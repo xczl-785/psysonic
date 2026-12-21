@@ -14,6 +14,7 @@ mod linux_desktop_entry;
 pub mod linux_wayland_renderer;
 mod startup;
 mod local_library;
+mod local_watcher;
 mod local_playlists;
 mod local_cover;
 pub mod theme_animation;
@@ -112,6 +113,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
         .commands(tauri_specta::collect_commands![
             local_library::local_library_refresh,
+            local_watcher::local_library_watch_sources,
             local_library::local_library_lyrics,
             local_library::local_library_directory,
             local_library::local_library_track_directory,
@@ -500,6 +502,7 @@ pub fn run() {
         .manage(TrayMenuItemsState::default())
         .manage(TrayMenuLabelsState::default())
         .manage(MainWindowLifecycleState::default())
+        .manage(local_watcher::LocalWatcherState::default())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -611,6 +614,7 @@ pub fn run() {
         .on_window_event(startup::window_events::handle)
         .invoke_handler(tauri::generate_handler![
             local_library::local_library_refresh,
+            local_watcher::local_library_watch_sources,
             local_library::local_library_lyrics,
             local_library::local_library_directory,
             local_library::local_library_track_directory,
@@ -1017,14 +1021,15 @@ pub fn run() {
         let code = builder
             .build(tauri::generate_context!())
             .expect("error while building Psysonic")
-            .run_return(|_, _| {});
+            .run_return(local_watcher::stop_on_exit);
         linux_wayland_renderer::exec_pending_restart(code);
     }
 
     #[cfg(not(target_os = "linux"))]
     builder
-        .run(tauri::generate_context!())
-        .expect("error while running Psysonic");
+        .build(tauri::generate_context!())
+        .expect("error while building Psysonic")
+        .run(local_watcher::stop_on_exit);
 }
 
 #[cfg(test)]

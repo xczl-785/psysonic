@@ -83,6 +83,7 @@ zip = "9"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 webp = "0.3"
 tauri-plugin-clipboard-manager = "2"
+notify = "8.2.1"
 
 [target.'cfg(not(windows))'.dependencies]
 notify-rust = "4.11"
@@ -123,3 +124,6 @@ tauri-winrt-notification = "0.8"
 symphonia-format-isomp4 = { path = "patches/symphonia-format-isomp4" }
 # Registry 0.8.3 plus the optional MPRIS DesktopEntry property; keep both Linux backends aligned.
 souvlaki = { path = "patches/souvlaki" }
+
+[dev-dependencies]
+tempfile.workspace = true
