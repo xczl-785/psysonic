@@ -1,4 +1,4 @@
-import { useAuthStore } from '@/store/authStore';
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 /**
  * Live Search dropdown against the local library index (spec §5.9 / P24).
  * Uses column-scoped `library_live_search` FTS — not Advanced Search.
@@ -155,9 +155,7 @@ export async function runNetworkLiveSearch(
 ): Promise<SearchResults | null> {
   const q = query.trim();
   if (liveSearchQueryRejected(q)) return null;
-  const auth = useAuthStore.getState();
-  const target = serverId ?? auth.activeServerId;
-  if (auth.servers?.some(profile => profile.id === target && profile.kind === 'local')) return null;
+  if (serverId && isLocalSourceKey(serverId)) return null;
   try {
     const options = {
       timeout: LIVE_SEARCH_NETWORK_TIMEOUT_MS,
