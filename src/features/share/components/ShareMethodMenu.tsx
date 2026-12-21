@@ -13,6 +13,13 @@ import { useAuthStore } from '@/store/authStore';
 import { findServerInListByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { useShareSettingsStore } from '@/features/share/store/shareSettingsStore';
 
+function useHasLocalShareSource(request: OutboundShareRequest) {
+  return useAuthStore(s => {
+    const ids = request.serverIds.length ? request.serverIds : s.activeServerId ? [s.activeServerId] : [];
+    return ids.some(id => findServerInListByIdOrIndexKey(s.servers ?? [], id)?.kind === 'local');
+  });
+}
+
 interface ContentProps {
   request: OutboundShareRequest;
   onDone: () => void;
@@ -182,7 +189,7 @@ export function ContextShareMenuItem({
   onDone,
 }: ContextItemProps) {
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
-  const localShare = useAuthStore(s => request.serverIds.some(id => findServerInListByIdOrIndexKey(s.servers ?? [], id)?.kind === 'local'));
+  const localShare = useHasLocalShareSource(request);
   if (localShare) return null;
   if (!navidromeSharingEnabled) {
     return (
@@ -263,7 +270,9 @@ interface ButtonProps {
 }
 
 export function ShareMethodMenuButton(props: ButtonProps) {
+  const localShare = useHasLocalShareSource(props.request);
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
+  if (localShare) return null;
   return navidromeSharingEnabled
     ? <ShareMethodPickerButton {...props} />
     : <DirectShareButton {...props} />;
