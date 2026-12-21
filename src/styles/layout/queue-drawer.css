@@ -3,6 +3,8 @@
   position: absolute;
   inset: 0 0 var(--player-height) 0;
   z-index: 80;
+  /* The translated drawer must not enlarge the scrollable shell in WKWebView. */
+  overflow: clip;
   pointer-events: none;
   visibility: hidden;
   transition: visibility 0s linear 230ms;

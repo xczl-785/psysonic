@@ -13,9 +13,9 @@ export default function QueueDrawer({ open, onClose, label, children }: Props) {
   useEffect(() => {
     if (!open) return;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    close.current?.focus();
+    close.current?.focus({ preventScroll: true });
     return () => {
-      if (trigger?.isConnected) trigger.focus();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [open]);
 
@@ -32,10 +32,10 @@ export default function QueueDrawer({ open, onClose, label, children }: Props) {
           if (items.length < 2) { event.preventDefault(); return; }
           if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
             event.preventDefault();
-            items[0].focus();
+            items[0].focus({ preventScroll: true });
           } else if (event.shiftKey && document.activeElement === items[0]) {
             event.preventDefault();
-            items[items.length - 1]?.focus();
+            items[items.length - 1]?.focus({ preventScroll: true });
           }
         }
       }}>

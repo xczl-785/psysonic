@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import QueueDrawer from './QueueDrawer';
 
 function Fixture() {
@@ -25,6 +25,17 @@ describe('QueueDrawer', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(container.querySelector('[inert]')).toBeTruthy();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('moves focus without scrolling to an offscreen transition element', () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      render(<Fixture />);
+      fireEvent.click(screen.getByRole('button', { name: 'Open queue' }));
+      expect(spy).toHaveBeenCalledWith({ preventScroll: true });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('dismisses through the scrim without changing queue children', () => {
