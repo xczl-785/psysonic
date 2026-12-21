@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Disc3, Search, Music4, AudioLines, MoreHorizontal } from 'lucide-react';
+import { ListMusic, Search, Music4, AudioLines, MoreHorizontal } from 'lucide-react';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { MobileSearchOverlay } from '@/features/search';
 import MobileMoreOverlay from '@/features/sidebar/components/MobileMoreOverlay';
@@ -9,7 +9,7 @@ import { mainstageBrowseNavHandlers } from '@/features/sidebar/utils/mainstageBr
 import { OPEN_SEARCH_EVENT } from '@/lib/dom/openSearch';
 
 const NAV_ITEMS = [
-  { to: '/',            end: true,  icon: Disc3,      labelKey: 'sidebar.mainstage' },
+  { to: '/tracks',      end: true,  icon: ListMusic,  labelKey: 'sidebar.tracks' },
   { to: '/albums',      end: false, icon: Music4,     labelKey: 'sidebar.allAlbums' },
   { to: '/now-playing', end: false, icon: AudioLines, labelKey: 'sidebar.nowPlaying' },
 ] as const;

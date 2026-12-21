@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applySidebarReorderById, resolveStartRoute } from '@/features/sidebar/utils/sidebarNavReorder';
-import { DEFAULT_SIDEBAR_ITEMS, type SidebarItemConfig } from '@/features/sidebar/store/sidebarStore';
+import { applySidebarReorderById, getVisibleLibraryItems, resolveStartRoute } from '@/features/sidebar/utils/sidebarNavReorder';
+import { DEFAULT_SIDEBAR_ITEMS, migrateSidebarItems, sidebarItemEnabled, type SidebarItemConfig } from '@/features/sidebar/store/sidebarStore';
 
-const hide = (items: SidebarItemConfig[], ...ids: string[]): SidebarItemConfig[] =>
-  items.map(i => (ids.includes(i.id) ? { ...i, visible: false } : i));
+const online = { localSourceActive: false, navidromeSharingEnabled: false, isServerOffline: false };
+const start = (items: SidebarItemConfig[], mode: 'hub' | 'separate', lucky: boolean) =>
+  resolveStartRoute(items, mode, lucky, online);
 
 const only = (...ids: string[]): SidebarItemConfig[] =>
   DEFAULT_SIDEBAR_ITEMS.map(i => ({ ...i, visible: ids.includes(i.id) }));
@@ -12,7 +13,7 @@ const ids = (items: SidebarItemConfig[]): string[] => items.map(i => i.id);
 
 describe('applySidebarReorderById', () => {
   it('moves a library item to before the target by id', () => {
-    // Default order has artists(8) then composers, genres(10). Move genres up.
+    // Hidden entries can still be rearranged by stable id.
     const next = applySidebarReorderById(
       DEFAULT_SIDEBAR_ITEMS, 'library', 'genres',
       { id: 'artists', before: true, section: 'library' },
@@ -36,14 +37,14 @@ describe('applySidebarReorderById', () => {
     // The #1164 class: luckyMix is present in the stored list but hidden from
     // render. An index-based reorder desynced here; the id-based one must not.
     // Move genres to just before artists; luckyMix must keep its absolute slot.
-    const luckyMixIdx = DEFAULT_SIDEBAR_ITEMS.findIndex(i => i.id === 'luckyMix');
+    const items = only('genres', 'artists');
+    const anchors = ['artists', 'luckyMix', 'genres'];
+    const ordered = [...anchors.map(id => items.find(item => item.id === id)!),
+      ...items.filter(item => !anchors.includes(item.id))];
     const next = applySidebarReorderById(
-      DEFAULT_SIDEBAR_ITEMS, 'library', 'genres',
-      { id: 'artists', before: true, section: 'library' },
+      ordered, 'library', 'genres', { id: 'artists', before: true, section: 'library' },
     );
-    const order = ids(next!);
-    expect(order.indexOf('genres')).toBe(order.indexOf('artists') - 1);
-    expect(order.indexOf('luckyMix')).toBe(luckyMixIdx); // untouched anchor
+    expect(ids(next!).slice(0, 3)).toEqual(['genres', 'artists', 'luckyMix']);
   });
 
   it('returns null on an unknown dragged id (defensive guard)', () => {
@@ -87,10 +88,10 @@ describe('applySidebarReorderById', () => {
       DEFAULT_SIDEBAR_ITEMS, 'library', 'artists',
       { id: 'artists', before: true, section: 'library' },
     )).toBeNull();
-    // Dropping artists before composers — the row right after it — changes nothing.
+    // Dropping artists immediately before Most Played changes nothing.
     expect(applySidebarReorderById(
       DEFAULT_SIDEBAR_ITEMS, 'library', 'artists',
-      { id: 'composers', before: true, section: 'library' },
+      { id: 'mostPlayed', before: true, section: 'library' },
     )).toBeNull();
   });
 
@@ -105,39 +106,58 @@ describe('applySidebarReorderById', () => {
 });
 
 describe('resolveStartRoute', () => {
-  it('falls back to the first visible library item when Mainstage is hidden', () => {
-    const items = hide(DEFAULT_SIDEBAR_ITEMS, 'mainstage');
-    expect(resolveStartRoute(items, 'hub', false)).toBe('/new-releases');
+  it('defaults to Tracks and preserves Mainstage as an explicit destination', () => {
+    expect(start(DEFAULT_SIDEBAR_ITEMS, 'hub', false)).toBe('/tracks');
+    expect(start(only('mainstage'), 'hub', false)).toBe('/mainstage');
   });
 
-  it('skips Mainstage ("/") even if it is still flagged visible', () => {
-    // Resolver is only consulted when Mainstage is hidden, but it must never
-    // hand back "/" — that would redirect the index route onto itself.
-    expect(resolveStartRoute(DEFAULT_SIDEBAR_ITEMS, 'hub', false)).toBe('/new-releases');
+  it('shares the same default and source-aware library ordering as the sidebar', () => {
+    expect(ids(getVisibleLibraryItems(DEFAULT_SIDEBAR_ITEMS, 'hub', false, online)))
+      .toEqual(['tracks', 'favorites', 'allAlbums', 'artists', 'mostPlayed', 'playlists']);
+    const native = { ...online, localSourceActive: true };
+    expect(ids(getVisibleLibraryItems(DEFAULT_SIDEBAR_ITEMS, 'hub', false, native)))
+      .toEqual(['tracks', 'favorites', 'allAlbums', 'artists', 'mostPlayed', 'folderBrowser', 'playlists']);
+    expect(resolveStartRoute(only('folderBrowser'), 'hub', false, native)).toBe('/folders');
+    expect(start(only('folderBrowser'), 'hub', false)).toBeNull();
   });
 
   it('returns null when no library item is visible (caller renders empty Mainstage)', () => {
     const items = DEFAULT_SIDEBAR_ITEMS.map(i => ({ ...i, visible: false }));
-    expect(resolveStartRoute(items, 'hub', false)).toBeNull();
+    expect(start(items, 'hub', false)).toBeNull();
   });
 
   it('honours sidebar order — first visible entry wins', () => {
-    expect(resolveStartRoute(only('favorites', 'artists'), 'hub', false)).toBe('/artists');
-    expect(resolveStartRoute(only('favorites'), 'hub', false)).toBe('/favorites');
+    expect(start(only('favorites', 'artists'), 'hub', false)).toBe('/favorites');
+    expect(start(only('favorites'), 'hub', false)).toBe('/favorites');
   });
 
   it('skips luckyMix when it is not available', () => {
     const items = only('luckyMix', 'genres');
     // separate mode surfaces luckyMix, but availability gate is off → next item
-    expect(resolveStartRoute(items, 'separate', false)).toBe('/genres');
-    expect(resolveStartRoute(items, 'separate', true)).toBe('/lucky-mix');
+    expect(start(items, 'separate', false)).toBe('/genres');
+    expect(start(items, 'separate', true)).toBe('/lucky-mix');
   });
 
   it('respects randomNavMode hub/separate gating', () => {
     // randomPicker (Build a Mix) only exists in hub mode; randomMix only in separate.
-    expect(resolveStartRoute(only('randomPicker'), 'hub', false)).toBe('/random');
-    expect(resolveStartRoute(only('randomPicker'), 'separate', false)).toBeNull();
-    expect(resolveStartRoute(only('randomMix'), 'separate', false)).toBe('/random/mix');
-    expect(resolveStartRoute(only('randomMix'), 'hub', false)).toBeNull();
+    expect(start(only('randomPicker'), 'hub', false)).toBe('/random');
+    expect(start(only('randomPicker'), 'separate', false)).toBeNull();
+    expect(start(only('randomMix'), 'separate', false)).toBe('/random/mix');
+    expect(start(only('randomMix'), 'hub', false)).toBeNull();
+  });
+});
+
+describe('legacy Sidebar settings', () => {
+  it('migrates only an unmodified legacy default preset', () => {
+    const order = 'mainstage newReleases allAlbums tracks randomPicker randomMix randomAlbums luckyMix artists composers genres moods labels favorites playlists shared mostPlayed losslessAlbums radio folderBrowser deviceSync burner statistics help'.split(' ');
+    const hidden = new Set('composers labels losslessAlbums folderBrowser deviceSync burner'.split(' '));
+    const legacy = order.map(id => ({ id, visible: !hidden.has(id) }));
+    expect(migrateSidebarItems(legacy)).toEqual(DEFAULT_SIDEBAR_ITEMS);
+    const custom = [legacy[3], ...legacy.filter(({ id }) => id !== 'tracks')].map(item =>
+      item.id === 'genres' || item.id === 'folderBrowser' ? { ...item, visible: item.id === 'folderBrowser' } : item);
+    expect(migrateSidebarItems(custom)).toEqual(custom);
+    const folder = migrateSidebarItems([legacy.find(item => item.id === 'folderBrowser')!])[0];
+    expect(sidebarItemEnabled(folder, true)).toBe(true);
+    expect(sidebarItemEnabled(folder, false)).toBe(false);
   });
 });

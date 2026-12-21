@@ -4,10 +4,11 @@ import { lazyLoadAlbumsPage } from '@/features/album/utils/albumBrowseRoutePrefe
 import { lazyLoadArtistsPage } from '@/features/artist/utils/artistBrowseRoutePrefetch';
 import MobilePlayerView from '@/features/nowPlaying/components/MobilePlayerView';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
-import { useSidebarStore } from '@/features/sidebar';
+import { resolveStartRoute, useReactiveOfflineBrowseContext, useSidebarStore } from '@/features/sidebar';
+import { offlineBrowseNavFlags } from '@/features/offline';
+import { useShareSettingsStore } from '@/features/share';
 import { useAuthStore } from '../store/authStore';
 import { useLuckyMixAvailable } from '@/features/randomMix';
-import { resolveStartRoute } from '@/features/sidebar';
 import { scheduleStartupSplashDismiss } from './startupSplash';
 import { recordBenchmarkReactCommit } from '@/lib/perf/benchmark';
 
@@ -49,20 +50,19 @@ const Moods = lazy(() => import('@/features/mood/pages/Moods'));
 const MoodDetail = lazy(() =>import('@/features/mood/pages/MoodDetail'));
 const Shared = lazy(() => import('@/features/share/pages/Shared'));
 
-/**
- * Index route ("/") = Mainstage. When the user has hidden Mainstage from the
- * sidebar there is no nav link back to it, so landing on "/" would strand them
- * on a page they deliberately removed (and which is blank when its sections are
- * all off too). In that case redirect to the first visible library entry —
- * mirroring the sidebar's own ordering — so the app never opens on a dead page.
- */
-function MainstageRoute() {
+/** The landing page follows the first visible library item. Mainstage
+ * retains a dedicated route even when hidden from default navigation. */
+function LibraryStartRoute() {
   const items = useSidebarStore(s => s.items);
   const randomNavMode = useAuthStore(s => s.randomNavMode);
+  const localSourceActive = useAuthStore(s => s.getActiveServer()?.kind === 'local');
+  const navidromeSharingEnabled = useShareSettingsStore(s => s.navidromeSharingEnabled);
+  const offline = useReactiveOfflineBrowseContext();
   const luckyMixAvailable = useLuckyMixAvailable() && randomNavMode === 'separate';
-  const mainstageVisible = items.find(i => i.id === 'mainstage')?.visible ?? true;
-  if (mainstageVisible) return <Home />;
-  const target = resolveStartRoute(items, randomNavMode, luckyMixAvailable);
+  const target = resolveStartRoute(items, randomNavMode, luckyMixAvailable, {
+    localSourceActive, navidromeSharingEnabled,
+    isServerOffline: offline.active, offlineNav: offlineBrowseNavFlags(offline.capabilities),
+  });
   return target ? <Navigate to={target} replace /> : <Home />;
 }
 
@@ -94,7 +94,8 @@ export default function AppRoutes() {
       }}
     >
     <Routes>
-      <Route path="/" element={<MainstageRoute />} />
+      <Route path="/" element={<LibraryStartRoute />} />
+      <Route path="/mainstage" element={<Home />} />
       <Route path="/albums" element={<Albums />} />
       <Route path="/tracks" element={<SearchBrowsePage />} />
       <Route path="/random" element={<RandomLanding />} />

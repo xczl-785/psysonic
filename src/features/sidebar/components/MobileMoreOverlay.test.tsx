@@ -33,6 +33,7 @@ beforeEach(() => {
 
 describe('MobileMoreOverlay shared navigation', () => {
   it('keeps managed shares available with zero links while the active server is offline', () => {
+    useSidebarStore.getState().toggleItem('shared');
     useShareSettingsStore.getState().setNavidromeSharingEnabled(true);
     renderWithProviders(<MobileMoreOverlay onClose={() => {}} />);
 
@@ -40,6 +41,7 @@ describe('MobileMoreOverlay shared navigation', () => {
   });
 
   it('hides managed shares while the integration is disabled', () => {
+    useSidebarStore.getState().toggleItem('shared');
     useShareStore.setState({
       byServer: {
         'server-a': {

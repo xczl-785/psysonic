@@ -22,7 +22,8 @@ import {
 } from '@/features/playlist';
 import OverlayScrollArea from '@/ui/OverlayScrollArea';
 import {
-  getLibraryItemsForReorder,
+  getVisibleLibraryItems,
+  isSidebarConfigAllowed,
   getSystemItemsForReorder,
 } from '@/features/sidebar/utils/sidebarNavReorder';
 import { useLuckyMixAvailable } from '@/features/randomMix';
@@ -31,7 +32,6 @@ import { useSidebarNewReleasesUnread } from '@/features/sidebar/hooks/useSidebar
 import { useSidebarNavDnd } from '@/features/sidebar/hooks/useSidebarNavDnd';
 import { useSidebarLibraryDropdown } from '@/features/sidebar/hooks/useSidebarLibraryDropdown';
 import { useSidebarScrollVisible } from '@/features/sidebar/hooks/useSidebarScrollVisible';
-import { isOfflineSidebarNavAllowed } from '@/features/offline';
 import { useReactiveOfflineBrowseContext } from '@/features/sidebar/hooks/useReactiveOfflineBrowseContext';
 import { offlineBrowseNavFlags } from '@/features/offline';
 import { useSidebarPerfProbe } from '@/features/sidebar/hooks/useSidebarPerfProbe';
@@ -52,7 +52,6 @@ import {
 } from '@/lib/library/multiServerDebug';
 import { useShareSettingsStore } from '@/features/share';
 
-const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['shared', 'radio', 'deviceSync']);
 const EMPTY_LIBRARY_IDS: string[] = [];
 
 
@@ -183,52 +182,16 @@ export default function Sidebar({
     if (legacy === undefined || legacy === 'all') return EMPTY_LIBRARY_IDS;
     return [legacy];
   }, [serverId, musicLibrarySelectionByServer, musicLibraryFilterByServer]);
-  const libraryItemsForReorder = useMemo(
-    () => getLibraryItemsForReorder(sidebarItems, randomNavMode),
-    [sidebarItems, randomNavMode],
-  );
-  const systemItemsForReorder = useMemo(
-    () => getSystemItemsForReorder(sidebarItems),
-    [sidebarItems],
-  );
+  const visibility = useMemo(() => ({
+    localSourceActive, navidromeSharingEnabled, isServerOffline, offlineNav,
+  }), [localSourceActive, navidromeSharingEnabled, isServerOffline, offlineNav]);
   const visibleLibraryConfigs = useMemo(
-    () =>
-      libraryItemsForReorder.filter(c => {
-        if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(c.id)) return false;
-        if (localSourceActive && (c.id === 'folderBrowser' || c.id === 'favorites')) return true;
-        if (!c.visible) return false;
-        if (c.id === 'shared' && !navidromeSharingEnabled) return false;
-        if (c.id === 'shared') return true;
-        if (c.id === 'luckyMix' && !luckyMixAvailable) return false;
-        if (isServerOffline && !isOfflineSidebarNavAllowed(
-          c.id,
-          offlineNav.favoritesOfflineBrowse,
-          offlineNav.localLibraryBrowse,
-          offlineNav.playerStatsBrowse,
-          offlineNav.playlistsOfflineBrowse,
-        )) {
-          return false;
-        }
-        return true;
-      }),
-    [libraryItemsForReorder, luckyMixAvailable, isServerOffline, navidromeSharingEnabled, offlineNav, localSourceActive],
+    () => getVisibleLibraryItems(sidebarItems, randomNavMode, luckyMixAvailable, visibility),
+    [sidebarItems, randomNavMode, luckyMixAvailable, visibility],
   );
   const visibleSystemConfigs = useMemo(
-    () => systemItemsForReorder.filter(c => {
-      if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(c.id)) return false;
-      if (!c.visible) return false;
-      if (isServerOffline && !isOfflineSidebarNavAllowed(
-        c.id,
-        offlineNav.favoritesOfflineBrowse,
-        offlineNav.localLibraryBrowse,
-        offlineNav.playerStatsBrowse,
-        offlineNav.playlistsOfflineBrowse,
-      )) {
-        return false;
-      }
-      return true;
-    }),
-    [systemItemsForReorder, isServerOffline, offlineNav, localSourceActive],
+    () => getSystemItemsForReorder(sidebarItems).filter(item => isSidebarConfigAllowed(item, visibility)),
+    [sidebarItems, visibility],
   );
 
   const sidebarItemsRef = useRef(sidebarItems);

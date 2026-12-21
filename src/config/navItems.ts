@@ -16,7 +16,7 @@ export interface NavItemMeta {
 
 // All configurable nav items — order and visibility controlled by sidebarStore.
 export const ALL_NAV_ITEMS: Record<string, NavItemMeta> = {
-  mainstage:    { icon: Disc3,          labelKey: 'sidebar.mainstage',    to: '/',              section: 'library' },
+  mainstage:    { icon: Disc3,          labelKey: 'sidebar.mainstage',    to: '/mainstage',     section: 'library' },
   newReleases:  { icon: Radio,          labelKey: 'sidebar.newReleases',  to: '/new-releases',  section: 'library' },
   allAlbums:    { icon: Music4,         labelKey: 'sidebar.allAlbums',    to: '/albums',        section: 'library' },
   tracks:       { icon: AudioLines,     labelKey: 'sidebar.tracks',       to: '/tracks',        section: 'library' },

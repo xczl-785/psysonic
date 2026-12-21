@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
-import { useSidebarStore, SidebarItemConfig, CONSERVED_SIDEBAR_NAV_IDS } from '@/features/sidebar';
+import { useSidebarStore, sidebarItemEnabled, SidebarItemConfig, CONSERVED_SIDEBAR_NAV_IDS } from '@/features/sidebar';
 import { useLuckyMixAvailable } from '@/features/randomMix';
 import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { applySidebarReorderById } from '@/features/sidebar';
@@ -20,6 +20,7 @@ export function SidebarCustomizer() {
   // React Compiler refs rule: ref kept in sync with the latest value for use in handlers; not render data.
   // eslint-disable-next-line react-hooks/refs
   itemsRef.current = items;
+  const localSourceActive = useAuthStore(s => s.getActiveServer()?.kind === 'local');
   const randomNavMode = useAuthStore(s => s.randomNavMode);
   const setRandomNavMode = useAuthStore(s => s.setRandomNavMode);
   const nowPlayingAtTop = useAuthStore(s => s.nowPlayingAtTop);
@@ -68,7 +69,7 @@ export function SidebarCustomizer() {
         <Icon size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
         <span style={{ flex: 1, fontSize: 14 }}>{t(meta.labelKey, { defaultValue: meta.defaultLabel })}</span>
         <label className="toggle-switch" aria-label={t(meta.labelKey, { defaultValue: meta.defaultLabel })}>
-          <input type="checkbox" checked={cfg.visible} onChange={() => toggleItem(cfg.id)} />
+          <input type="checkbox" checked={sidebarItemEnabled(cfg, localSourceActive)} onChange={() => toggleItem(cfg.id, localSourceActive)} />
           <span className="toggle-track" />
         </label>
       </div>

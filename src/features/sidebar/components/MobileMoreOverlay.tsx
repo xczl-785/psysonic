@@ -6,16 +6,17 @@ import { useSidebarStore } from '@/features/sidebar';
 import { useAuthStore } from '@/store/authStore';
 import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { useLuckyMixAvailable } from '@/features/randomMix';
-import { isOfflineSidebarNavAllowed } from '@/features/offline';
+import { getVisibleLibraryItems, getSystemItemsForReorder, isSidebarConfigAllowed } from '@/features/sidebar/utils/sidebarNavReorder';
 import { useReactiveOfflineBrowseContext } from '@/features/sidebar/hooks/useReactiveOfflineBrowseContext';
 import { offlineBrowseNavFlags } from '@/features/offline';
 import { useShareSettingsStore } from '@/features/share';
 
-const BOTTOM_NAV_ROUTES = new Set(['/', '/albums', '/now-playing']);
+const BOTTOM_NAV_ROUTES = new Set(['/tracks', '/albums', '/now-playing']);
 
 export default function MobileMoreOverlay({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const sidebarItems = useSidebarStore(s => s.items);
+  const localSourceActive = useAuthStore(s => s.getActiveServer()?.kind === 'local');
   const randomNavMode = useAuthStore(s => s.randomNavMode);
   const offlineCtx = useReactiveOfflineBrowseContext();
   const offlineNav = offlineBrowseNavFlags(offlineCtx.capabilities);
@@ -25,29 +26,11 @@ export default function MobileMoreOverlay({ onClose }: { onClose: () => void }) 
   const luckyMixAvailable = luckyMixBase && randomNavMode === 'separate';
   const navidromeSharingEnabled = useShareSettingsStore(s => s.navidromeSharingEnabled);
 
-  const items = sidebarItems
-    .filter(cfg => {
-      if (!cfg?.visible) return false;
-      const item = ALL_NAV_ITEMS[cfg.id];
-      if (!item) return false;
-      if (BOTTOM_NAV_ROUTES.has(item.to)) return false;
-      if (randomNavMode === 'hub' && (cfg.id === 'randomMix' || cfg.id === 'randomAlbums')) return false;
-      if (randomNavMode === 'separate' && cfg.id === 'randomPicker') return false;
-      if (cfg.id === 'luckyMix' && !luckyMixAvailable) return false;
-      if (cfg.id === 'shared' && !navidromeSharingEnabled) return false;
-      if (cfg.id === 'shared') return true;
-      if (isServerOffline && !isOfflineSidebarNavAllowed(
-        cfg.id,
-        offlineNav.favoritesOfflineBrowse,
-        offlineNav.localLibraryBrowse,
-        offlineNav.playerStatsBrowse,
-        offlineNav.playlistsOfflineBrowse,
-      )) {
-        return false;
-      }
-      return true;
-    })
-    .map(cfg => ALL_NAV_ITEMS[cfg.id]);
+  const visibility = { localSourceActive, navidromeSharingEnabled, isServerOffline, offlineNav };
+  const items = [
+    ...getVisibleLibraryItems(sidebarItems, randomNavMode, luckyMixAvailable, visibility),
+    ...getSystemItemsForReorder(sidebarItems).filter(item => isSidebarConfigAllowed(item, visibility)),
+  ].map(cfg => ALL_NAV_ITEMS[cfg.id]).filter(item => !BOTTOM_NAV_ROUTES.has(item.to));
 
   return createPortal(
     <>

@@ -1,5 +1,6 @@
 import { ALL_NAV_ITEMS } from '@/config/navItems';
-import { CONSERVED_SIDEBAR_NAV_IDS, type SidebarItemConfig } from '@/features/sidebar/store/sidebarStore';
+import { CONSERVED_SIDEBAR_NAV_IDS, sidebarItemEnabled, type SidebarItemConfig } from '@/features/sidebar/store/sidebarStore';
+import { isOfflineSidebarNavAllowed, offlineBrowseNavFlags } from '@/features/offline';
 import { applyListReorderById, type ListReorderDropTarget } from '@/lib/util/listReorder';
 
 export type SidebarNavSection = 'library' | 'system';
@@ -34,29 +35,47 @@ export function getSystemItemsForReorder(items: SidebarItemConfig[]): SidebarIte
   return items.filter(cfg => ALL_NAV_ITEMS[cfg.id]?.section === 'system');
 }
 
-/**
- * Resolve the route the app should open on "/" when the Mainstage entry is
- * hidden from the sidebar. Mirrors the sidebar's own visible-library ordering
- * (same filter + randomNavMode + luckyMix gating) and returns the first visible
- * library item's route, skipping Mainstage itself ('/'). Returns null when no
- * other library item is visible, so the caller can fall back to rendering the
- * (empty) Mainstage rather than redirecting nowhere.
- */
+export type SidebarLibraryVisibility = {
+  localSourceActive: boolean;
+  navidromeSharingEnabled: boolean;
+  isServerOffline: boolean;
+  offlineNav?: ReturnType<typeof offlineBrowseNavFlags>;
+};
+const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['shared', 'radio', 'deviceSync']);
+
+export function isSidebarConfigAllowed(
+  item: SidebarItemConfig,
+  { localSourceActive, navidromeSharingEnabled, isServerOffline, offlineNav }: SidebarLibraryVisibility,
+): boolean {
+  if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(item.id)) return false;
+  if (!sidebarItemEnabled(item, localSourceActive)) return false;
+  if (item.id === 'shared') return navidromeSharingEnabled;
+  return !isServerOffline || Boolean(offlineNav && isOfflineSidebarNavAllowed(
+    item.id, offlineNav.favoritesOfflineBrowse, offlineNav.localLibraryBrowse,
+    offlineNav.playerStatsBrowse, offlineNav.playlistsOfflineBrowse,
+  ));
+}
+
+export function getVisibleLibraryItems(
+  items: SidebarItemConfig[],
+  randomNavMode: 'hub' | 'separate',
+  luckyMixAvailable: boolean,
+  visibility: SidebarLibraryVisibility,
+): SidebarItemConfig[] {
+  return getLibraryItemsForReorder(items, randomNavMode).filter(item =>
+    (item.id !== 'luckyMix' || luckyMixAvailable) && isSidebarConfigAllowed(item, visibility),
+  );
+}
+
+/** Landing and primary nav use the same ordered visibility/source gates. */
 export function resolveStartRoute(
   items: SidebarItemConfig[],
   randomNavMode: 'hub' | 'separate',
   luckyMixAvailable: boolean,
+  visibility: SidebarLibraryVisibility,
 ): string | null {
-  const libraryConfigs = getLibraryItemsForReorder(items, randomNavMode).filter(cfg => {
-    if (!cfg.visible) return false;
-    if (cfg.id === 'luckyMix' && !luckyMixAvailable) return false;
-    return true;
-  });
-  for (const cfg of libraryConfigs) {
-    const to = ALL_NAV_ITEMS[cfg.id]?.to;
-    if (to && to !== '/') return to;
-  }
-  return null;
+  const firstVisible = getVisibleLibraryItems(items, randomNavMode, luckyMixAvailable, visibility)[0];
+  return firstVisible ? ALL_NAV_ITEMS[firstVisible.id].to : null;
 }
 
 /** Same entries as in Settings toggles — safe to hide via drag-out. */
