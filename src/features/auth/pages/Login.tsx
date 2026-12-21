@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { Wifi, WifiOff, Eye, EyeOff, Server, Globe } from 'lucide-react';
+import { Wifi, WifiOff, Eye, EyeOff, Server, Globe, FolderOpen } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import type { CustomHeaderEntry, CustomHeadersApplyTo, ServerProfile } from '@/store/authStoreTypes';
 import { pingWithCredentialsForProfile, scheduleInstantMixProbeForServer } from '@/lib/api/subsonic';
@@ -27,6 +27,8 @@ import { admitSuccessfulPingForProfile } from '@/lib/server/serverEndpoint';
 import PsysonicLogo from '@/ui/PsysonicLogo';
 import { PSYSONIC_SLOGAN } from '@/config/brand';
 import { LoginRestoreBackup } from '../components/LoginRestoreBackup';
+import { chooseLocalMusicDirectories, enterLocalMusicLibrary } from '@/store/localSourceSession';
+import { usesReservedLocalSourceAddress } from '@/lib/server/serverBaseUrl';
 
 const LoginAppIcon = () => (
   <img src="/psysonic-logo-isolated.png" width="104" height="104" alt="" draggable={false} />
@@ -54,6 +56,8 @@ export default function Login() {
     customHeadersOpen: false,
   });
   const [magicString, setMagicString] = useState('');
+  const [choosingLocalFolders, setChoosingLocalFolders] = useState(false);
+  const localSource = servers.find(server => server.kind === 'local');
   const [showPass, setShowPass] = useState(false);
   /** After a valid magic string decode, do not allow revealing the password in the UI. */
   const [blockPasswordReveal, setBlockPasswordReveal] = useState(false);
@@ -123,6 +127,13 @@ export default function Login() {
   }) => {
     if (!profile.url.trim()) {
       setTestMessage(t('login.urlRequired'));
+      setStatus('error');
+      return;
+    }
+
+    if (usesReservedLocalSourceAddress(profile.url)
+      || (profile.alternateUrl && usesReservedLocalSourceAddress(profile.alternateUrl))) {
+      setTestMessage(t('login.reservedServerAddress', { defaultValue: 'This address is reserved for the local library.' }));
       setStatus('error');
       return;
     }
@@ -284,6 +295,31 @@ export default function Login() {
     });
   };
 
+  const handleLocalLibrary = async () => {
+    if (localSource) {
+      const auth = useAuthStore.getState();
+      auth.setActiveServer(localSource.id);
+      auth.setLibraryBrowseServerExclusive(localSource.id);
+      auth.setLoggedIn(true);
+      navigate('/', { replace: true });
+      return;
+    }
+    setChoosingLocalFolders(true);
+    setTestMessage('');
+    try {
+      const roots = await chooseLocalMusicDirectories();
+      if (!roots.length) return;
+      enterLocalMusicLibrary(t('login.localLibrary', { defaultValue: 'Local library' }), roots);
+      navigate('/', { replace: true });
+    } catch {
+      setTestMessage(t('settings.localMusicScanError', { defaultValue: 'Unable to read the selected music folders.' }));
+      setStatus('error');
+    } finally {
+      setChoosingLocalFolders(false);
+    }
+  };
+
+  const remoteServers = servers.filter(server => server.kind !== 'local');
   const handleQuickConnect = async (srv: typeof servers[0]) => {
     setMagicString('');
     setBlockPasswordReveal(false);
@@ -351,16 +387,29 @@ export default function Login() {
         </h1>
         <p className="login-subtitle">{PSYSONIC_SLOGAN}</p>
 
+        <button
+          type="button"
+          className="btn btn-surface"
+          style={{ width: '100%', justifyContent: 'center', marginTop: '0.75rem', marginBottom: '0.75rem' }}
+          disabled={choosingLocalFolders || status === 'testing'}
+          onClick={() => void handleLocalLibrary()}
+        >
+          <FolderOpen size={16} aria-hidden />
+          {localSource
+            ? t('login.localLibrary', { defaultValue: 'Local library' })
+            : t('login.useLocalLibrary', { defaultValue: 'Use local library' })}
+        </button>
+
         {/* Saved servers quick-connect */}
-        {servers.length > 0 && (
+        {remoteServers.length > 0 && (
           <div className="login-saved-servers">
             <div className="login-saved-label">{t('login.savedServers')}</div>
-            {servers.map(srv => (
+            {remoteServers.map(srv => (
               <button
                 key={srv.id}
                 className="btn btn-surface login-server-btn"
                 onClick={() => handleQuickConnect(srv)}
-                disabled={status === 'testing'}
+                disabled={status === 'testing' || choosingLocalFolders}
               >
                 <Server size={14} style={{ flexShrink: 0 }} />
                 <div style={{ textAlign: 'left', minWidth: 0 }}>
@@ -494,13 +543,13 @@ export default function Login() {
             className="btn btn-primary"
             style={{ width: '100%', justifyContent: 'center', padding: '0.75rem', fontSize: '15px' }}
             id="login-connect-btn"
-            disabled={status === 'testing'}
+            disabled={status === 'testing' || choosingLocalFolders}
           >
             {status === 'testing' ? t('login.connecting') : t('login.connect')}
           </button>
         </form>
 
-        <LoginRestoreBackup hasExistingData={servers.length > 0} disabled={status === 'testing'} />
+        <LoginRestoreBackup hasExistingData={servers.length > 0} disabled={status === 'testing' || choosingLocalFolders} />
       </div>
     </div>
   );

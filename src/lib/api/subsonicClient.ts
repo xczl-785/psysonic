@@ -192,6 +192,7 @@ export async function apiWithCredentials<T>(
   timeout = 15000,
   headerProfile?: ServerHttpHeaderProfile,
 ): Promise<T> {
+  if (!serverUrl.trim()) throw new Error('No server endpoint configured');
   const params = { ...getAuthParams(username, password), ...extra };
   if (requiresNativeTransport(headerProfile, serverUrl)) {
     return requestViaRustProxy<T>(serverUrl, endpoint, params, headerProfile, timeout, false);
@@ -219,6 +220,7 @@ export async function apiPostFormWithCredentials<T>(
   timeout = 15000,
   headerProfile?: ServerHttpHeaderProfile,
 ): Promise<T> {
+  if (!serverUrl.trim()) throw new Error('No server endpoint configured');
   const params = { ...getAuthParams(username, password), ...extra };
   if (requiresNativeTransport(headerProfile, serverUrl)) {
     return requestViaRustProxy<T>(serverUrl, endpoint, params, headerProfile, timeout, true);
@@ -263,6 +265,7 @@ export async function apiForServer<T>(
 ): Promise<T> {
   const server = getServerById(serverId);
   if (!server) throw new Error(`Unknown server: ${serverId}`);
+  if (server.kind === 'local') throw new Error('Local source has no server endpoint');
   // Dual-address: route through the cached connect URL when one has been
   // probed for this profile; otherwise the normalized primary url is the
   // same string the legacy code path used, so single-address profiles are
@@ -287,6 +290,7 @@ export async function apiPostFormForServer<T>(
 ): Promise<T> {
   const server = getServerById(serverId);
   if (!server) throw new Error(`Unknown server: ${serverId}`);
+  if (server.kind === 'local') throw new Error('Local source has no server endpoint');
   return apiPostFormWithCredentials(
     connectBaseUrlForServer(server),
     server.username,

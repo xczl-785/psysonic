@@ -42,6 +42,11 @@ export function useConnectionStatus() {
   const prevActiveServerIdRef = useRef<string | null | undefined>(undefined);
 
   const check = useCallback(async () => {
+    if (useAuthStore.getState().getActiveServer()?.kind === 'local') {
+      // A usable native source is not a reachable Subsonic server.
+      setActiveServerReachable(null);
+      return;
+    }
     if (isDevOfflineBrowseForced()) {
       setActiveServerReachable(false);
       setConnectionStatus('disconnected');
@@ -66,6 +71,7 @@ export function useConnectionStatus() {
     // cache flips to whichever endpoint actually answers — so a laptop moving
     // off WiFi smoothly transitions from LAN to public without a manual retry.
     const probe = await ensureConnectUrlResolved(server);
+    if (useAuthStore.getState().activeServerId !== server.id) return;
     if (probe.ok) {
       const sid = useAuthStore.getState().activeServerId;
       if (sid) {
@@ -201,7 +207,7 @@ export function useConnectionStatus() {
   );
 
   return {
-    status,
+    status: server?.kind === 'local' ? 'connected' as const : status,
     isRetrying,
     retry,
     // Active endpoint kind preferred; until the first probe completes we

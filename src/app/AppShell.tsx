@@ -125,6 +125,7 @@ export function AppShell() {
   useLiveSearchRouteScope();
   useNowPlayingPrewarm();
   const fullscreenPlayerStyle = useAuthStore(s => s.fullscreenPlayerStyle);
+  const localSourceActive = useAuthStore(s => s.getActiveServer()?.kind === 'local');
   const offlineCtx = useReactiveOfflineBrowseContext();
   const offlineNav = offlineBrowseNavFlags(offlineCtx.capabilities);
   const hasOfflineBrowse = offlineCtx.hasBrowseCapability;
@@ -306,8 +307,8 @@ export function AppShell() {
           {import.meta.env.DEV && <DevNetworkModeToggle />}
           <div className="spacer" />
           <ConnectionIndicator status={connStatus} isLan={isLan} serverName={serverName} />
-          <NowPlayingDropdown />
-          <OrbitStartTrigger />
+          {!localSourceActive && <NowPlayingDropdown />}
+          {!localSourceActive && <OrbitStartTrigger />}
           {!isMobile && !isQueueVisible && (
             <button
               className="queue-toggle-btn"

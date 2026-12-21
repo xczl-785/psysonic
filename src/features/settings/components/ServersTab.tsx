@@ -42,7 +42,8 @@ import { isFeatureActiveForServer, resolveFeatureForServer } from '@/lib/serverC
 import type { ResolvedCapability } from '@/lib/serverCapabilities/types';
 import { serverIdentityLabel, serverListDisplayLabel, serverSettingsEntryTitle } from '@/lib/server/serverDisplayName';
 import { serverIndexKeyForProfile } from '@/lib/server/serverIndexKey';
-import { serverProfileBaseUrl } from '@/lib/server/serverBaseUrl';
+import { LocalMusicDirectories } from './LocalMusicDirectories';
+import { serverProfileBaseUrl, usesReservedLocalSourceAddress } from '@/lib/server/serverBaseUrl';
 import { switchActiveServer } from '@/utils/server/switchActiveServer';
 import { AddServerForm } from '@/features/settings/components/AddServerForm';
 import { ServerCapabilityHeaderBadge } from '@/features/settings/components/ServerCapabilityHeaderBadge';
@@ -93,6 +94,8 @@ export function ServersTab({
   const navigate = useNavigate();
   const auth = useAuthStore();
   const librarySync = useLibraryIndexSync();
+  const localSource = auth.servers.find(server => server.kind === 'local');
+  const remoteServers = auth.servers.filter(server => server.kind !== 'local');
 
   const [connStatus, setConnStatus] = useState<Record<string, 'idle' | 'testing' | 'ok' | 'error'>>({});
   const [showAddForm, setShowAddForm] = useState<boolean>(initialInvite != null);
@@ -238,6 +241,10 @@ export function ServersTab({
   };
 
   const handleAddServer = async (data: Omit<ServerProfile, 'id'>) => {
+    if (usesReservedLocalSourceAddress(data.url) || (data.alternateUrl && usesReservedLocalSourceAddress(data.alternateUrl))) {
+      showToast(t('login.reservedServerAddress', { defaultValue: 'This address is reserved for the local library.' }), 5000, 'error');
+      return;
+    }
     if (hasDuplicateServerLogin(useAuthStore.getState().servers, data)) {
       showToast(t('settings.serverDuplicate'), 5000, 'error');
       return;
@@ -333,6 +340,12 @@ export function ServersTab({
     data: Omit<ServerProfile, 'id'>,
     onPersisted?: () => void,
   ) => {
+    const old = auth.servers.find(server => server.id === id);
+    if ((data.url !== old?.url && usesReservedLocalSourceAddress(data.url))
+      || (data.alternateUrl && data.alternateUrl !== old?.alternateUrl && usesReservedLocalSourceAddress(data.alternateUrl))) {
+      showToast(t('login.reservedServerAddress', { defaultValue: 'This address is reserved for the local library.' }), 5000, 'error');
+      return;
+    }
     if (hasDuplicateServerLogin(useAuthStore.getState().servers, data, id)) {
       showToast(t('settings.serverDuplicate'), 5000, 'error');
       return;
@@ -498,6 +511,7 @@ export function ServersTab({
 
   return (
     <>
+      {localSource && <LocalMusicDirectories source={localSource} />}
       <section className="settings-section">
         <div className="settings-section-header">
           <Server size={18} />
@@ -507,7 +521,7 @@ export function ServersTab({
           {t('settings.serverCompatible')}
         </div>
 
-        {auth.servers.length === 0 && !showAddForm ? (
+        {remoteServers.length === 0 && !showAddForm ? (
           <div className="settings-card" style={{ color: 'var(--text-muted)', fontSize: 14 }}>
             {t('settings.noServers')}
           </div>
@@ -517,7 +531,7 @@ export function ServersTab({
             onMouseMove={onMouseMove}
             style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
           >
-            {auth.servers.map((srv) => {
+            {remoteServers.map((srv) => {
               if (editingServerId === srv.id) {
                 return (
                   <AddServerForm

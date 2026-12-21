@@ -9,6 +9,8 @@ import {
   type OutboundShareRequest,
   type OutboundShareMethod,
 } from '@/features/share/outboundShare';
+import { useAuthStore } from '@/store/authStore';
+import { findServerInListByIdOrIndexKey } from '@/lib/server/serverLookup';
 import { useShareSettingsStore } from '@/features/share/store/shareSettingsStore';
 
 interface ContentProps {
@@ -180,6 +182,8 @@ export function ContextShareMenuItem({
   onDone,
 }: ContextItemProps) {
   const navidromeSharingEnabled = useShareSettingsStore(state => state.navidromeSharingEnabled);
+  const localShare = useAuthStore(s => request.serverIds.some(id => findServerInListByIdOrIndexKey(s.servers ?? [], id)?.kind === 'local'));
+  if (localShare) return null;
   if (!navidromeSharingEnabled) {
     return (
       <DirectContextShareMenuItem

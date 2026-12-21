@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/store/authStore';
 import { hasLocalPlaybackUrl } from '@/store/localPlaybackResolve';
 import { isDevOfflineBrowseForced } from '@/store/devOfflineBrowseStore';
-import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
+import { findServerByIdOrIndexKey, resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
 import { isActiveServerReachable } from '@/lib/network/activeServerReachability';
 import { isNavigatorOfflineHint } from '@/lib/network/navigatorOnlineHint';
 
@@ -17,7 +17,7 @@ function isSameServerProfile(a: string, b: string): boolean {
  * (e.g. queue playback while browsing another server) attempt optimistically.
  */
 export function isSubsonicServerReachable(serverId: string): boolean {
-  if (!serverId) return false;
+  if (!serverId || findServerByIdOrIndexKey(serverId)?.kind === 'local') return false;
   if (isDevOfflineBrowseForced()) return false;
   if (isNavigatorOfflineHint()) return false;
   const activeId = useAuthStore.getState().activeServerId;
@@ -33,7 +33,7 @@ export function isSubsonicServerReachable(serverId: string): boolean {
  * plays from a local `psysonic-local://` URL (offline / favorite-auto bytes).
  */
 export function shouldAttemptSubsonicForServer(serverId: string, trackId?: string): boolean {
-  if (!serverId) return false;
+  if (!serverId || findServerByIdOrIndexKey(serverId)?.kind === 'local') return false;
   if (isDevOfflineBrowseForced()) return false;
   if (isNavigatorOfflineHint()) return false;
   if (trackId && hasLocalPlaybackUrl(trackId, serverId)) return false;
