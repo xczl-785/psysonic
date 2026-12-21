@@ -391,8 +391,8 @@ mod tests {
         assert_eq!(imported.playlist.song_count, 2);
         let id = &imported.playlist.id;
         let songs = detail(&db, SOURCE, id).unwrap().songs;
-        let a = songs[0]["id"].as_str().unwrap().to_string();
-        let b = songs[1]["id"].as_str().unwrap().to_string();
+        let a = songs[0].id.clone();
+        let b = songs[1].id.clone();
         assert!(list(&db, OTHER).unwrap().is_empty());
         assert!(detail(&db, OTHER, id).is_err());
         assert!(mutate(&db, OTHER, LocalPlaylistMutation::Delete { id: id.clone() }).is_err());
