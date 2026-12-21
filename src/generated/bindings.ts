@@ -11,6 +11,24 @@ export const commands = {
 	rootId: string,
 	relativeDir: string,
 } | null, string>(__TAURI_INVOKE("local_library_track_directory", { serverKey, trackId })),
+	localLibrarySetEntityStarred: (serverId: string, kind: string, id: string, starred: boolean) => typedError<null, string>(__TAURI_INVOKE("local_library_set_entity_starred", { serverId, kind, id, starred })),
+	localLibrarySetEntityRating: (serverId: string, kind: string, id: string, rating: number) => typedError<null, string>(__TAURI_INVOKE("local_library_set_entity_rating", { serverId, kind, id, rating })),
+	localPlaylistsList: (serverKey: string) => typedError<LocalPlaylist[], string>(__TAURI_INVOKE("local_playlists_list", { serverKey })),
+	localPlaylistGet: (serverKey: string, id: string) => typedError<LocalPlaylistDetail, string>(__TAURI_INVOKE("local_playlist_get", { serverKey, id })),
+	localPlaylistMutate: (serverKey: string, mutation: LocalPlaylistMutation) => typedError<{
+	id: string,
+	name: string,
+	comment: string,
+	created: string,
+	changed: string,
+	songCount: number,
+	duration: number,
+} | null, string>(__TAURI_INVOKE("local_playlist_mutate", { serverKey, mutation })),
+	localPlaylistImport: (serverKey: string) => typedError<{
+	playlist: LocalPlaylist,
+	skipped: number,
+} | null, string>(__TAURI_INVOKE("local_playlist_import", { serverKey })),
+	localPlaylistExport: (serverKey: string, id: string) => typedError<boolean, string>(__TAURI_INVOKE("local_playlist_export", { serverKey, id })),
 	localLibraryCover: (serverKey: string, entityId: string, cacheEntityId: string, tier: number) => typedError<CoverCacheEnsureResult, string>(__TAURI_INVOKE("local_library_cover", { serverKey, entityId, cacheEntityId, tier })),
 	greet: (name: string) => __TAURI_INVOKE<string>("greet", { name }),
 	/**  Min/max album years from the local track catalog (for Albums browse filter spinners). */
@@ -1927,6 +1945,12 @@ export type LocalDirectoryTrack = {
 	albumId: string,
 	coverArt: string,
 	duration: number,
+	durationMs: number | null,
+	discNumber: number | null,
+	size: number | null,
+	starred: string | null,
+	userRating: number | null,
+	playCount: number | null,
 	track: number | null,
 	year: number | null,
 	bitRate: number | null,
@@ -1939,6 +1963,28 @@ export type LocalFolder = {
 	name: string,
 	path: string,
 };
+
+export type LocalPlaylist = {
+	id: string,
+	name: string,
+	comment: string,
+	created: string,
+	changed: string,
+	songCount: number,
+	duration: number,
+};
+
+export type LocalPlaylistDetail = {
+	playlist: LocalPlaylist,
+	songs: LocalDirectoryTrack[],
+};
+
+export type LocalPlaylistImport = {
+	playlist: LocalPlaylist,
+	skipped: number,
+};
+
+export type LocalPlaylistMutation = { type: "create"; name: string; songIds: string[] } | { type: "append"; id: string; songIds: string[] } | { type: "remove"; id: string; indices: number[] } | { type: "replace"; id: string; songIds: string[] } | { type: "rename"; id: string; name: string; comment: string } | { type: "delete"; id: string };
 
 export type LocalScanResult = {
 	folders: LocalFolder[],
