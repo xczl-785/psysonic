@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -46,6 +47,22 @@ if (!meets(rustVersion() ?? '0', minimumRust) && !process.env.RUSTUP_TOOLCHAIN) 
 const rust = rustVersion();
 if (!rust || !meets(rust, minimumRust)) throw new Error('Install Rust >= ' + minimumRust);
 console.log('Node ' + process.versions.node + ', Rust ' + rust);
+// Older standalone CMake builds may not recognize the installed MSVC generator.
+if (process.platform === 'win32' && !process.env.CMAKE && !process.env.CMAKE_GENERATOR) {
+  const vswhere = join(process.env['ProgramFiles(x86)'] ?? process.env.ProgramFiles,
+    'Microsoft Visual Studio', 'Installer', 'vswhere.exe');
+  const vs = spawnSync(vswhere, [
+    '-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+    '-property', 'installationPath', '-utf8',
+  ], { encoding: 'utf8' }).stdout?.trim();
+  if (vs) {
+    const cmake = join(vs, 'Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe');
+    if (existsSync(cmake)) {
+      process.env.CMAKE = cmake;
+      console.log('CMake: ' + cmake);
+    }
+  }
+}
 if (!existsSync('node_modules/@tauri-apps/cli/package.json')) npm('ci');
 if (option) npm('run', 'tauri', '--', mode, '--help');
 else npm('run', 'tauri:' + mode);
