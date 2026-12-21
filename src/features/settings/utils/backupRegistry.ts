@@ -150,6 +150,7 @@ export const BACKUP_REGISTRY: readonly BackupEntry[] = [
   { key: 'psysonic-player', tier: 'legacy', storage: 'json' },
   { key: 'psysonic_player_prefs', tier: 'legacy', storage: 'json' },
   { key: 'psysonic_queue_visible', tier: 'legacy', storage: 'json' },
+  { key: 'psysonic_queue_drawer_visible', tier: 'legacy', storage: 'json' },
   { key: 'psysonic_lastfm_loved_cache', tier: 'legacy', storage: 'json' },
   { key: 'psysonic_home', tier: 'legacy', storage: 'json' },
   { key: 'psysonic_visualizer', tier: 'legacy', storage: 'json' },
