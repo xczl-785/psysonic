@@ -860,6 +860,7 @@ export const settings = {
   fullscreenPlayerMinimal: 'Minimal',
   fullscreenPlayerMinimalEnhanced: 'Minimal Enhanced',
   fullscreenPlayerImmersive: 'Immersive',
+  fullscreenPlayerVinyl: 'Vinyl',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Show artist photo',
   fsShowArtistPortraitDesc: 'Display the artist photo (or album art) on the right side of the fullscreen player.',

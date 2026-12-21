@@ -1,6 +1,7 @@
 import { useViewTrack } from '@/features/hub';
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/store/authStore';
 import {
   LyricsLineContent,
@@ -25,7 +26,10 @@ import { isLyricsZoomWheel } from '@/lib/media/lyricsAppearance';
 // "Lyrics scroll style" setting: 'apple' anchors it ~35% from the top, 'classic'
 // centres it. Word-sync runs imperatively (no React re-renders on every time tick).
 // User scroll pauses auto-scroll for 4 s then resumes.
-export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { currentTrack: Track | null }) {
+export const FsLyricsApple = memo(function FsLyricsApple({
+  currentTrack, readable = false,
+}: { currentTrack: Track | null; readable?: boolean }) {
+  const { t } = useTranslation();
   const appearance = useLyricsAppearance();
   const { scale, romanizationPrimary, appearanceRef, appearanceStyle } = appearance;
   const keyboardRef = useLyricsZoomKeyboard(true);
@@ -92,12 +96,11 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
 
   // Reset everything on track change.
   useEffect(() => {
-    lineRefs.current   = [];
     activeIdxRef.current = -1;
     hasPositionedRef.current = false;
     setActiveIdx(-1);
     scrollerRef.current?.jump(0);
-  }, [currentTrack?.id]);
+  }, [currentTrack?.id, currentTrack?.serverId]);
 
   // Subscribe to playback time — only triggers React setState when line changes.
   useEffect(() => {
@@ -119,7 +122,7 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
     };
     apply(getSmoothPlaybackTime());
     return subscribeSmoothPlaybackTime(apply);
-  }, [hasSynced, currentTrack?.id]);
+  }, [hasSynced, currentTrack?.id, currentTrack?.serverId]);
 
   // Scroll the active line into view, honouring the "Lyrics scroll style" setting
   // (same as the sidebar LyricsPane): 'apple' ease-scrolls to ~35% from the top,
@@ -129,19 +132,23 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
     const el  = lineRefs.current[activeIdx];
     const box = containerRef.current;
     if (!el || !box || !scrollerRef.current) return;
-    const fraction = sidebarLyricsStyle === 'apple' ? 0.35 : 0.5;
+    const fraction = readable ? 0.43 : sidebarLyricsStyle === 'apple' ? 0.35 : 0.5;
+    if (readable && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      scrollerRef.current.jump(targetForFraction(box, el, fraction));
+      return;
+    }
     if (!hasPositionedRef.current) {
       scrollerRef.current.jump(targetForFraction(box, el, fraction));
       hasPositionedRef.current = true;
       return;
     }
-    if (sidebarLyricsStyle === 'apple') {
-      scrollerRef.current.scrollTo(targetForFraction(box, el, 0.35));
+    if (readable || sidebarLyricsStyle === 'apple') {
+      scrollerRef.current.scrollTo(targetForFraction(box, el, fraction));
     } else {
       scrollerRef.current.stop();
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [activeIdx, romanizedLines, translatedLines, sidebarLyricsStyle, scale, romanizationPrimary]);
+  }, [activeIdx, romanizedLines, translatedLines, sidebarLyricsStyle, scale, romanizationPrimary, readable]);
 
   const { setWordRef, setRomanizationRef } = useWordLyricsSync({
     enabled: useWords,
@@ -170,7 +177,23 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
     seek(parseFloat(target.dataset.time!) / duration);
   }, [duration, seek]);
 
-  if (!currentTrack || loading) return null;
+  if (!currentTrack) return null;
+  if (loading || (readable && !hasSynced && !plainLyrics)) {
+    return readable ? <p className="vinyl-lyrics-status" role="status">
+      {t(loading ? 'player.lyricsLoading' : 'player.lyricsNotFound')}
+    </p> : null;
+  }
+  const timedRow = (time: number, i: number) => readable ? {
+    role: 'button',
+    tabIndex: 0,
+    'aria-current': i === activeIdx ? true as const : undefined,
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (duration <= 0 || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      seek(time / duration);
+    },
+  } : {};
 
   const isPlain = !hasSynced && !!plainLyrics;
 
@@ -184,7 +207,7 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
       onWheel={handleUserScroll}
       onTouchMove={handleUserScroll}
       onClick={handleClick}
-      aria-hidden="true"
+      aria-hidden={!readable}
     >
       <div className="fsa-lyrics-top-pad" />
 
@@ -194,6 +217,7 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
               key={i}
               ref={el => { lineRefs.current[i] = el; }}
               className={`fsa-lyric-line${i === activeIdx ? ' fsal-active' : i < activeIdx ? ' fsal-past' : ''}`}
+              {...timedRow(line.time, i)}
               data-time={line.time}
               style={{ '--fsa-dist': activeIdx < 0 ? 0 : i - activeIdx } as React.CSSProperties}
             >
@@ -220,6 +244,7 @@ export const FsLyricsApple = memo(function FsLyricsApple({ currentTrack }: { cur
               key={i}
               ref={el => { lineRefs.current[i] = el; }}
               className={`fsa-lyric-line${i === activeIdx ? ' fsal-active' : i < activeIdx ? ' fsal-past' : ''}`}
+              {...timedRow(line.time, i)}
               data-time={line.time}
               style={{ '--fsa-dist': activeIdx < 0 ? 0 : i - activeIdx } as React.CSSProperties}
             >

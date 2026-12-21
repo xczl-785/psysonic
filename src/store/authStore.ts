@@ -140,7 +140,7 @@ export const useAuthStore = create<AuthState>()(
       fsLyricsStyle: 'rail',
       showFsArtistPortrait: true,
       fsPortraitDim: 28,
-      fullscreenPlayerStyle: 'minimal',
+      fullscreenPlayerStyle: 'vinyl',
       fullscreenAutoOpenMinutes: 0,
       showChangelogOnUpdate: true,
       lastSeenChangelogVersion: '',
@@ -228,12 +228,18 @@ export const useAuthStore = create<AuthState>()(
     {
       name: 'psysonic-auth',
       storage: createNavidromeCanonicalMigrationAwareJSONStorage(),
-      version: 3,
-      // Version 2 writes repaired legacy library fields back to storage, so a
-      // downgrade reads the same scope the sidebar displayed before rollback.
-      // Version 3 moves Discord template sets nobody edited to the new defaults.
-      migrate: (persistedState, version) =>
-        version < 3 ? migrateLegacyDiscordTemplates(persistedState) : persistedState,
+      version: 4,
+      // Version 2 repairs legacy library fields. Version 3 updates unedited
+      // Discord templates. Version 4 replaces the previously persisted
+      // Minimal default; other old styles remain valid and selectable.
+      migrate: (persistedState, version) => {
+        const previous = version < 3 ? migrateLegacyDiscordTemplates(persistedState) : persistedState;
+        if (version >= 4 || !previous || typeof previous !== 'object') return previous;
+        const style = (previous as Partial<AuthState>).fullscreenPlayerStyle;
+        return style === 'minimal'
+          ? { ...previous, fullscreenPlayerStyle: 'vinyl' }
+          : previous;
+      },
       merge: (persistedState, currentState) => {
         const state = {
           ...currentState,

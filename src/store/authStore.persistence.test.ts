@@ -343,7 +343,7 @@ describe('Discord text templates (#1828)', () => {
     expect(s.discordTemplateState).toBe('{artist}');
     expect(s.discordTemplateName).toBe('');
     const stored = JSON.parse(localStorage.getItem(PERSIST_KEY) ?? '{}');
-    expect(stored.version).toBe(3);
+    expect(stored.version).toBe(4);
     expect(stored.state.discordTemplateState).toBe('{artist}');
   });
 
@@ -367,4 +367,11 @@ describe('auth store persist migrate', () => {
     expect(migrate?.({ ...legacy }, 2)).toMatchObject({ discordTemplateState: '{artist}' });
     expect(migrate?.({ ...legacy }, 3)).toEqual(legacy);
   });
+  it('moves the legacy Minimal default to vinyl but preserves other choices', () => {
+    const migrate = useAuthStore.persist.getOptions().migrate;
+    expect(migrate?.({ fullscreenPlayerStyle: 'minimal' }, 3)).toEqual({ fullscreenPlayerStyle: 'vinyl' });
+    expect(migrate?.({ fullscreenPlayerStyle: 'prism' }, 3)).toEqual({ fullscreenPlayerStyle: 'prism' });
+    expect(migrate?.({ fullscreenPlayerStyle: 'minimal' }, 4)).toEqual({ fullscreenPlayerStyle: 'minimal' });
+  });
+
 });

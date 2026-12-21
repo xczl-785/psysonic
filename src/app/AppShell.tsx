@@ -16,7 +16,7 @@ import QueuePanel from '@/features/queue';
 import QueueDrawer from './QueueDrawer';
 import ThemeToggle from './ThemeToggle';
 import AppRoutes from './AppRoutes';
-import FullscreenPlayer, { FullscreenPlayerImmersive, FullscreenPlayerPrism, useFsAutoOpen } from '@/features/fullscreenPlayer';
+import FullscreenPlayer, { FullscreenPlayerImmersive, FullscreenPlayerPrism, FullscreenPlayerVinyl, useFsAutoOpen } from '@/features/fullscreenPlayer';
 import ContextMenu from '@/features/contextMenu/components/ContextMenu';
 import SongInfoModal from '@/features/playback/components/SongInfoModal';
 import PlaybackAlternativeModal from '@/features/playback/components/PlaybackAlternativeModal';
@@ -345,7 +345,9 @@ export function AppShell() {
       {isMobile && !isMobilePlayer && <BottomNav />}
       {!isMobilePlayer && <PlayerBar onToggleQueue={toggleQueue} queueOpen={isQueueVisible} />}
       {isFullscreenOpen && (
-        fullscreenPlayerStyle === 'immersive'
+        fullscreenPlayerStyle === 'vinyl'
+          ? <FullscreenPlayerVinyl onClose={toggleFullscreen} />
+          : fullscreenPlayerStyle === 'immersive'
           ? <FullscreenPlayerImmersive onClose={toggleFullscreen} />
           : fullscreenPlayerStyle === 'prism'
             ? <FullscreenPlayerPrism onClose={toggleFullscreen} />

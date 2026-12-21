@@ -37,6 +37,7 @@ export function AppearanceTab() {
   const [isTilingWm, setIsTilingWm] = useState(false);
 
   const fullscreenPlayerStyleOptions: SegmentedOption<FullscreenPlayerStyle>[] = [
+    { id: 'vinyl', label: t('settings.fullscreenPlayerVinyl') },
     { id: 'minimal', label: t('settings.fullscreenPlayerMinimal') },
     { id: 'minimalEnhanced', label: t('settings.fullscreenPlayerMinimalEnhanced') },
     { id: 'immersive', label: t('settings.fullscreenPlayerImmersive') },

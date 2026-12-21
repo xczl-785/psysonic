@@ -235,3 +235,22 @@ describe('fullscreen Apple lyrics appearance (also used by Static and Prism)', (
     unmount();
   });
 });
+
+describe('vinyl readable lyrics contract', () => {
+  it('uses the live line clock and seeks from a focusable row with Enter', () => {
+    const seek = vi.fn();
+    usePlayerStore.setState({ seek });
+    const { getByRole } = renderWithProviders(<FsLyricsApple currentTrack={track} readable />);
+    const row = getByRole('button', { name: 'fallback' });
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(seek).toHaveBeenCalledWith(0.1);
+    fireEvent.click(row);
+    expect(seek).toHaveBeenLastCalledWith(0.1);
+  });
+
+  it('shows a truthful empty state only in readable vinyl mode', () => {
+    result.current = { ...result.current!, syncedLines: null, notFound: true };
+    const { getByRole } = renderWithProviders(<FsLyricsApple currentTrack={track} readable />);
+    expect(getByRole('status')).toHaveTextContent('No lyrics found for this track');
+  });
+});

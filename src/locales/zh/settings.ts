@@ -771,6 +771,7 @@ export const settings = {
   fullscreenPlayerMinimal: '简约',
   fullscreenPlayerMinimalEnhanced: '简约增强',
   fullscreenPlayerImmersive: '沉浸式',
+  fullscreenPlayerVinyl: '黑胶',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: '显示艺术家照片',
   fsShowArtistPortraitDesc: '在全屏播放器右侧显示艺术家照片（或专辑封面）。',

@@ -167,7 +167,7 @@ export const HUB_SETTING_PARSERS: Readonly<Record<string, Parser>> = {
   preloadMiniPlayer: bool,
   windowButtonStyle: oneOf<WindowButtonStyle>()('dots', 'dotsGlyph', 'flat', 'pill', 'outline', 'glyph'),
   showMinimizeButton: bool,
-  fullscreenPlayerStyle: oneOf<FullscreenPlayerStyle>()('minimal', 'minimalEnhanced', 'immersive', 'prism'),
+  fullscreenPlayerStyle: oneOf<FullscreenPlayerStyle>()('vinyl', 'minimal', 'minimalEnhanced', 'immersive', 'prism'),
   fullscreenAutoOpenMinutes: v =>
     typeof v === 'number' && FULLSCREEN_AUTO_OPEN_MINUTE_OPTIONS.includes(v) ? v : REJECT,
   // A removed style from an older client maps to its replacement.

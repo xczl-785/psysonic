@@ -13,7 +13,7 @@ import type { CoverSourcePref } from '@/cover/coverSources';
 /** Album-artist vs track-performer browse (#1209). Duplicated here — not `@/lib/api/library` — to avoid store ↔ library import cycles (dependency-cruiser). */
 export type ArtistBrowseCreditMode = 'album' | 'track';
 
-export type FullscreenPlayerStyle = 'minimal' | 'minimalEnhanced' | 'immersive' | 'prism';
+export type FullscreenPlayerStyle = 'vinyl' | 'minimal' | 'minimalEnhanced' | 'immersive' | 'prism';
 
 export type SmartPlaylistCustomFieldSetting = {
   name: string;
