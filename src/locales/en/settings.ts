@@ -1,4 +1,6 @@
 export const settings = {
+  quickThemeDark: 'Switch to dark theme',
+  quickThemeLight: 'Switch to light theme',
   noLocalMusicFolders: 'No music folders',
   removeLocalMusicFolder: 'Remove {{path}} from the library',
   addLocalMusicFolders: 'Add music folders',

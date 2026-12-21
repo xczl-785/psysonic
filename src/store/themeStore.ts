@@ -1,3 +1,4 @@
+import { DEFAULT_THEME_DARK, DEFAULT_THEME_LIGHT } from '@/config/startupSplashPalettes';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BackdropSource, BackdropSourcePref } from '../cover/artistBackdrop';
@@ -28,6 +29,8 @@ const DEFAULT_BACKDROPS: Record<BackdropSurface, SurfaceBackdropConfig> = {
 
 /** Themes that ship bundled with the app and can never be uninstalled. */
 export type BuiltinTheme =
+  | typeof DEFAULT_THEME_DARK
+  | typeof DEFAULT_THEME_LIGHT
   | 'mocha'
   | 'latte'
   | 'kanagawa-wave'
@@ -172,20 +175,18 @@ export function migrateThemeState(persistedState: unknown, version: number): unk
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: 'mocha',
+      theme: DEFAULT_THEME_DARK,
       setTheme: (theme) => set({ theme }),
-      // On by default so a desktop that publishes a palette themes the app out
-      // of the box. Existing installs are migrated to `false` (see `migrate`)
-      // rather than having a theme they already chose replaced under them.
-      followDesktopTheme: true,
+      // Explicitly enabled desktop palette following still persists for existing profiles.
+      followDesktopTheme: false,
       setFollowDesktopTheme: (v) => set({ followDesktopTheme: v }),
       enableThemeScheduler: false,
       setEnableThemeScheduler: (v) => set({ enableThemeScheduler: v }),
       schedulerMode: 'time',
       setSchedulerMode: (v) => set({ schedulerMode: v }),
-      themeDay: 'latte',
+      themeDay: DEFAULT_THEME_LIGHT,
       setThemeDay: (v) => set({ themeDay: v }),
-      themeNight: 'mocha',
+      themeNight: DEFAULT_THEME_DARK,
       setThemeNight: (v) => set({ themeNight: v }),
       timeDayStart: '07:00',
       setTimeDayStart: (v) => set({ timeDayStart: v }),
@@ -241,11 +242,8 @@ export const useThemeStore = create<ThemeState>()(
       // transform needed. Theme-id repair for removed / store-only themes still
       // happens in the pre-React bootstrap migration (see utils/themes/themeMigration).
       //
-      // v3 adds `followDesktopTheme`, which defaults to `true` for a fresh
-      // profile. Anyone with persisted state predates the feature and already
-      // has a theme they picked, so they migrate to `false` — an update must
-      // not swap the theme they chose for their desktop's palette. The toggle
-      // in Settings → Themes is how they opt in.
+      // v3 added `followDesktopTheme`. Upgrade older profiles without taking
+      // over their manual theme, and keep explicit v3 preferences intact.
       migrate: migrateThemeState,
     }
   )

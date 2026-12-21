@@ -1,6 +1,8 @@
 import {
   BUILTIN_SPLASH_PALETTES,
   BUILTIN_THEME_IDS,
+  DEFAULT_THEME_DARK,
+  DEFAULT_THEME_LIGHT,
   type StartupSplashPalette,
 } from '@/config/startupSplashPalettes';
 
@@ -44,9 +46,9 @@ export function readPersistedThemeState(): PersistedThemeState | null {
     if (!s) return null;
     return {
       enableThemeScheduler: !!s.enableThemeScheduler,
-      theme: String(s.theme ?? 'mocha'),
-      themeDay: String(s.themeDay ?? 'latte'),
-      themeNight: String(s.themeNight ?? 'mocha'),
+      theme: String(s.theme ?? DEFAULT_THEME_DARK),
+      themeDay: String(s.themeDay ?? DEFAULT_THEME_LIGHT),
+      themeNight: String(s.themeNight ?? DEFAULT_THEME_DARK),
       timeDayStart: String(s.timeDayStart ?? '07:00'),
       timeNightStart: String(s.timeNightStart ?? '19:00'),
     };
@@ -69,7 +71,7 @@ export function readInstalledThemesFromStorage(): InstalledThemeSnapshot[] {
 
 export function resolveEffectiveThemeId(): string {
   const persisted = readPersistedThemeState();
-  if (!persisted) return 'mocha';
+  if (!persisted) return DEFAULT_THEME_DARK;
   return resolveScheduledThemeId(persisted);
 }
 

@@ -15,8 +15,26 @@
     logoEnd: '#89b4fa',
   };
   var BUILTIN = {
-    mocha: DEFAULT,
-    latte: {
+    'netease-light': {
+      bg: '#f7f7f8',
+      text: '#252529',
+      muted: '#62626b',
+      accent: '#ec4141',
+      track: '#ffffff',
+      logoStart: '#ec4141',
+      logoEnd: '#bf2828',
+    },
+    'netease-dark': {
+      bg: '#121214',
+      text: '#f5f5f7',
+      muted: '#a4a4ac',
+      accent: '#e84545',
+      track: '#18181b',
+      logoStart: '#e84545',
+      logoEnd: '#f47373',
+    },
+    'mocha': DEFAULT,
+    'latte': {
       bg: '#eff1f5',
       text: '#4c4f69',
       muted: '#6c6f85',
@@ -92,9 +110,9 @@
       if (!s) return null;
       return {
         enableThemeScheduler: !!s.enableThemeScheduler,
-        theme: String(s.theme || 'mocha'),
-        themeDay: String(s.themeDay || 'latte'),
-        themeNight: String(s.themeNight || 'mocha'),
+        theme: String(s.theme || 'netease-dark'),
+        themeDay: String(s.themeDay || 'netease-light'),
+        themeNight: String(s.themeNight || 'netease-dark'),
         timeDayStart: String(s.timeDayStart || '07:00'),
         timeNightStart: String(s.timeNightStart || '19:00'),
       };
@@ -168,7 +186,7 @@
     }
   }
 
-  var themeId = persisted ? resolveScheduledTheme(persisted) : 'mocha';
+  var themeId = persisted ? resolveScheduledTheme(persisted) : 'netease-dark';
   var palette = paletteForTheme(themeId, readInstalledThemes());
   applyPalette(themeId, palette);
   var trayHandled = false;

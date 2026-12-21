@@ -1,3 +1,4 @@
+import { DEFAULT_THEME_DARK, DEFAULT_THEME_LIGHT } from '@/config/startupSplashPalettes';
 import { installQueueUndoHotkey } from '@/features/playback/store/queueUndoHotkey';
 import { configureStartupSplash } from './startupSplash';
 import { setupMusicNetworkRuntime } from './musicNetworkBridge';
@@ -58,16 +59,17 @@ function readInstalledThemes(): InstalledTheme[] {
 /**
  * Apply the active theme synchronously, before React mounts, so the first paint
  * is already correct. Zustand rehydrate + the `data-theme` effect run after the
- * first paint, so without this a non-Mocha active theme (every light theme and
- * every installed community theme) flashes the `:root` Mocha default for a
- * frame. We set `data-theme` to the effective (scheduler-resolved) theme and
+ * first paint, so without this the stylesheet fallback can flash briefly. We set `data-theme` to the effective (scheduler-resolved) theme and
  * inject installed community themes' CSS up front. Runs after the migration so
  * the persisted ids are already resolved.
  */
 export function applyThemeAtStartup(): void {
   try {
     const raw = localStorage.getItem('psysonic_theme');
-    if (!raw) return; // fresh profile — the :root default is correct
+    if (!raw) {
+      document.documentElement.setAttribute('data-theme', DEFAULT_THEME_DARK);
+      return;
+    }
     const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
     const s = parsed.state;
     if (!s) return;
@@ -75,9 +77,9 @@ export function applyThemeAtStartup(): void {
     // Gate to the active slots right away so the first style recalcs don't
     // walk every installed theme's rules (App's effect re-gates after mount).
     gateInjectedThemes([
-      String(s.theme ?? 'mocha'),
-      String(s.themeDay ?? 'latte'),
-      String(s.themeNight ?? 'mocha'),
+      String(s.theme ?? DEFAULT_THEME_DARK),
+      String(s.themeDay ?? DEFAULT_THEME_LIGHT),
+      String(s.themeNight ?? DEFAULT_THEME_DARK),
     ]);
     // First-frame best effort for the "follow system" mode: the Web media query
     // is sync here (the native Tauri theme resolves only after mount, when the
@@ -88,9 +90,9 @@ export function applyThemeAtStartup(): void {
       {
         enableThemeScheduler: !!s.enableThemeScheduler,
         schedulerMode: s.schedulerMode === 'system' ? 'system' : 'time',
-        theme: String(s.theme ?? 'mocha'),
-        themeDay: String(s.themeDay ?? 'latte'),
-        themeNight: String(s.themeNight ?? 'mocha'),
+        theme: String(s.theme ?? DEFAULT_THEME_DARK),
+        themeDay: String(s.themeDay ?? DEFAULT_THEME_LIGHT),
+        themeNight: String(s.themeNight ?? DEFAULT_THEME_DARK),
         timeDayStart: String(s.timeDayStart ?? '07:00'),
         timeNightStart: String(s.timeNightStart ?? '19:00'),
       },

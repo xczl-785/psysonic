@@ -96,8 +96,11 @@ describe('buttonSize', () => {
 });
 
 describe('followDesktopTheme', () => {
-  it('defaults to on, so a desktop that publishes a palette themes the app', () => {
-    expect(useThemeStore.getState().followDesktopTheme).toBe(true);
+  it('keeps the new dark default until the user enables desktop palette following', () => {
+    expect(useThemeStore.getInitialState()).toMatchObject({
+      theme: 'netease-dark',
+      followDesktopTheme: false,
+    });
   });
 
   it('starts off for an install that predates the feature', () => {

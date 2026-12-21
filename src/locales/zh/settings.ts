@@ -1,4 +1,6 @@
 export const settings = {
+  quickThemeDark: '切换到深色主题',
+  quickThemeLight: '切换到浅色主题',
   noLocalMusicFolders: '没有音乐文件夹',
   removeLocalMusicFolder: '从曲库移除 {{path}}',
   addLocalMusicFolders: '添加音乐文件夹',

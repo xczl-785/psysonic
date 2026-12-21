@@ -19,6 +19,13 @@ describe('startupThemeAppearance', () => {
     localStorage.clear();
   });
 
+  it('defaults new profiles to the new dark theme and keeps explicitly stored Mocha', () => {
+    expect(resolveEffectiveThemeId()).toBe('netease-dark');
+    expect(resolveSplashPalette('netease-light')).toMatchObject({ bg: '#f7f7f8', accent: '#ec4141' });
+    localStorage.setItem('psysonic_theme', JSON.stringify({ state: { theme: 'mocha' } }));
+    expect(resolveEffectiveThemeId()).toBe('mocha');
+  });
+
   it('resolves scheduled day/night theme', () => {
     const theme = resolveScheduledThemeId({
       enableThemeScheduler: true,
