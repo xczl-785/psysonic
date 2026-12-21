@@ -14,6 +14,7 @@ mod linux_desktop_entry;
 pub mod linux_wayland_renderer;
 mod startup;
 mod local_library;
+mod local_playlists;
 mod local_cover;
 pub mod theme_animation;
 pub(crate) mod theme_import;
@@ -116,6 +117,11 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             local_library::local_library_track_directory,
             local_library::local_library_set_entity_starred,
             local_library::local_library_set_entity_rating,
+            local_playlists::local_playlists_list,
+            local_playlists::local_playlist_get,
+            local_playlists::local_playlist_mutate,
+            local_playlists::local_playlist_import,
+            local_playlists::local_playlist_export,
             local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             psysonic_library::browse_support::library_get_catalog_year_bounds,
@@ -610,6 +616,11 @@ pub fn run() {
             local_library::local_library_track_directory,
             local_library::local_library_set_entity_starred,
             local_library::local_library_set_entity_rating,
+            local_playlists::local_playlists_list,
+            local_playlists::local_playlist_get,
+            local_playlists::local_playlist_mutate,
+            local_playlists::local_playlist_import,
+            local_playlists::local_playlist_export,
             local_cover::local_library_cover,
             greet,
             theme_import::import_theme_zip,
