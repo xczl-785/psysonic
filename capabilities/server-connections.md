@@ -23,10 +23,10 @@ Profile ID、本地索引键和连接地址有不同职责。合并库沿配置�
 - `src/lib/server/serverLookup.ts`（`findServerInListByIdOrIndexKey`）；`src/lib/library/libraryBrowseScope.ts`（`deriveLibraryBrowseScope`、`deriveLibraryBrowseServerIdsWithFallback`）
 ### SERVER-03: 本机接入不是原生文件夹模式。
 
-本 fork 提供独立 Windows x64 loopback Navidrome 入口，仍需在服务器上建账号和扫描，并在客户端连接。以 [server README](../server/README.md) 为操作依据；[DEFERRED.md](../DEFERRED.md) 的无服务器文件夹模式不是现有能力。
+本 fork 提供独立 Windows x64 loopback Navidrome 入口，仍需在服务器上建账号和扫描，并在客户端连接。以 [server README](../server/README.md) 为操作依据；[DEFERRED.md](../docs/deferred/README.md) 的无服务器文件夹模式不是现有能力。
 
 **Evidence**:
-- `server/README.md`；`DEFERRED.md`。
+- `server/README.md`；`docs/deferred/README.md`。
 
 ## 验证边界
 源码核对；未实测 LAN/公网切换、服务端版本兼容或启动 Navidrome。
