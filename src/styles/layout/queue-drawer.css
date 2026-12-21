@@ -1,0 +1,45 @@
+/* A queue is a layer, never a track in the desktop content grid. */
+.queue-drawer-layer {
+  position: absolute;
+  inset: 0 0 var(--player-height) 0;
+  z-index: 80;
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 230ms;
+}
+.app-shell[data-titlebar] .queue-drawer-layer { top: var(--titlebar-height); }
+.queue-drawer-layer[data-open="true"] {
+  pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.queue-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+  opacity: 0;
+  transition: opacity 210ms ease;
+}
+.queue-drawer-layer[data-open="true"] .queue-drawer-scrim { opacity: 1; }
+.queue-drawer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(390px, 100%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -15px 0 42px rgb(0 0 0 / 22%);
+  transform: translateX(105%);
+  transition: transform 230ms cubic-bezier(.2, .72, .28, 1);
+}
+.queue-drawer-layer[data-open="true"] .queue-drawer { transform: translateX(0); }
+.queue-drawer .queue-panel { flex: 1; }
+.queue-drawer .queue-header { padding-right: 55px; }
+.queue-drawer-close { position: absolute; top: 17px; right: 14px; z-index: 2; }
+.queue-drawer-remote { display: flex; gap: 8px; padding: 8px 52px 8px 14px; }
+.queue-drawer-remote + .queue-panel .queue-header { padding-right: var(--space-4); }
+@media (prefers-reduced-motion: reduce) {
+  .queue-drawer-layer, .queue-drawer, .queue-drawer-scrim { transition: none; }
+}

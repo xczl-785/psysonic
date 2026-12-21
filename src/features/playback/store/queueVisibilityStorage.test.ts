@@ -4,7 +4,7 @@ import {
   readInitialQueueVisibility,
 } from '@/features/playback/store/queueVisibilityStorage';
 
-const KEY = 'psysonic_queue_visible';
+const KEY = 'psysonic_queue_drawer_visible';
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -15,8 +15,10 @@ afterEach(() => {
 });
 
 describe('readInitialQueueVisibility', () => {
-  it('defaults to true when no value is stored', () => {
-    expect(readInitialQueueVisibility()).toBe(true);
+  it('defaults to closed and ignores the old always-visible dock preference', () => {
+    expect(readInitialQueueVisibility()).toBe(false);
+    window.localStorage.setItem('psysonic_queue_visible', 'true');
+    expect(readInitialQueueVisibility()).toBe(false);
   });
 
   it('returns true for the "true" string', () => {
@@ -29,9 +31,9 @@ describe('readInitialQueueVisibility', () => {
     expect(readInitialQueueVisibility()).toBe(false);
   });
 
-  it('falls back to true on an unexpected stored value', () => {
+  it('falls back to closed on an unexpected stored value', () => {
     window.localStorage.setItem(KEY, 'maybe');
-    expect(readInitialQueueVisibility()).toBe(true);
+    expect(readInitialQueueVisibility()).toBe(false);
   });
 });
 

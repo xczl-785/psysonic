@@ -136,7 +136,7 @@ export const usePlayerStore = create<PlayerState>()(
       ),
       partialize: (state) => ({
         // volume/repeatMode → psysonic_player_prefs; isQueueVisible →
-        // psysonic_queue_visible; networkLovedCache → psysonic_network_loved_cache.
+        // psysonic_queue_drawer_visible; networkLovedCache → psysonic_network_loved_cache.
         // Kept out of this blob so a huge queue cannot block their writes.
         currentTrack: state.currentTrack,
         queueServerId: state.queueServerId,

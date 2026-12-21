@@ -1,6 +1,6 @@
 /**
  * Persists the QueuePanel visibility toggle to localStorage so it
- * survives reloads. Defaults to true on the first run (no stored value)
+ * survives reloads. Defaults to false on the first run (no stored value)
  * and on SSR / non-DOM contexts (`typeof window === 'undefined'`).
  *
  * Storage failures (quota, private-mode) are silently ignored — the UI
@@ -8,10 +8,10 @@
  * preference after the next restart.
  */
 
-const QUEUE_VISIBILITY_STORAGE_KEY = 'psysonic_queue_visible';
+const QUEUE_VISIBILITY_STORAGE_KEY = 'psysonic_queue_drawer_visible';
 
 export function readInitialQueueVisibility(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   try {
     const raw = window.localStorage.getItem(QUEUE_VISIBILITY_STORAGE_KEY);
     if (raw === 'true') return true;
@@ -19,7 +19,7 @@ export function readInitialQueueVisibility(): boolean {
   } catch {
     // ignore storage access failures and fall back to default
   }
-  return true;
+  return false;
 }
 
 export function persistQueueVisibility(visible: boolean): void {

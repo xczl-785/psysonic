@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { ensurePlaybackServerActive } from '@/features/playback/utils/playback/playbackServer';
 import { navigatePathWithAlbumReturnTo, shouldSkipMainScrollResetOnRouteChange } from '@/lib/navigation/albumDetailNavigation';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { PanelRight } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Sidebar from '@/features/sidebar';
 import PlayerBar from '@/features/playback/components/PlayerBar';
@@ -13,6 +13,8 @@ import { LiveSearch } from '@/features/search';
 import DevNetworkModeToggle from '@/app/DevNetworkModeToggle';
 import { NowPlayingDropdown } from '@/features/nowPlaying';
 import QueuePanel from '@/features/queue';
+import QueueDrawer from './QueueDrawer';
+import ThemeToggle from './ThemeToggle';
 import AppRoutes from './AppRoutes';
 import FullscreenPlayer, { FullscreenPlayerImmersive, FullscreenPlayerPrism, useFsAutoOpen } from '@/features/fullscreenPlayer';
 import ContextMenu from '@/features/contextMenu/components/ContextMenu';
@@ -48,18 +50,15 @@ import { useTrayMenuI18n } from '@/app/hooks/useTrayMenuI18n';
 import { useServerCapabilitiesProbe } from '@/app/hooks/useServerCapabilitiesProbe';
 import { useLibraryServerReachability } from '@/app/hooks/useLibraryServerReachability';
 import { useMusicFoldersDiscovery } from '@/app/hooks/useMusicFoldersDiscovery';
-import { useQueueResizer } from '@/features/queue';
 import { useGlobalDndAndSelectionBlockers } from '@/lib/hooks/useGlobalDndAndSelectionBlockers';
 import { useTracklistWheelChaining } from '@/lib/hooks/useTracklistWheelChaining';
 import { useTouchpadSwipeNavigation } from '@/app/hooks/useTouchpadSwipeNavigation';
 import { useAppActivityTracking } from '@/app/hooks/useAppActivityTracking';
-import { useMainScrollingIndicator } from '@/app/hooks/useMainScrollingIndicator';
 import { useCoverNavigationPriority } from '@/cover/useCoverNavigationPriority';
 import { useLiveSearchRouteScope } from '@/features/search';
 import { useNowPlayingPrewarm } from '@/features/nowPlaying';
 import { useOfflineAutoNav } from '@/features/offline';
 import { useOfflineLibraryFilterSuspend } from '@/features/offline';
-import { AppShellQueueResizerSeam } from '@/app/AppShellQueueResizerSeam';
 import { IS_LINUX, IS_MACOS, IS_WINDOWS } from '@/lib/util/platform';
 import { useConnectionStatus } from '@/lib/hooks/useConnectionStatus';
 import { useIdlePlayQueuePull } from '@/app/hooks/useIdlePlayQueuePull';
@@ -114,6 +113,8 @@ export function AppShell() {
   const toggleFullscreen = usePlayerStore(s => s.toggleFullscreen);
   const isQueueVisible = usePlayerStore(s => s.isQueueVisible);
   const toggleQueue = usePlayerStore(s => s.toggleQueue);
+  const setQueueVisible = usePlayerStore(s => s.setQueueVisible);
+  const closeQueue = useCallback(() => setQueueVisible(false), [setQueueVisible]);
   const uiScale = useFontStore(s => s.uiScale);
   const currentTrack = usePlayerStore(s => s.currentTrack);
   const isPlaying = usePlayerStore(s => s.isPlaying);
@@ -191,7 +192,6 @@ export function AppShell() {
   usePrefetchReleaseNotes();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(readInitialSidebarCollapsed);
-  const isMainScrolling = useMainScrollingIndicator(location.pathname);
 
   const setSidebarCollapsed = useCallback((collapsed: boolean) => {
     persistSidebarCollapsed(collapsed);
@@ -237,13 +237,6 @@ export function AppShell() {
     return () => document.removeEventListener('focusin', handler, true);
   }, [linuxWebkitInputForceRepaint]);
 
-  const {
-    queueWidth,
-    setIsDraggingQueue,
-    queueHandleTop,
-    handleQueueHandleMouseDown,
-  } = useQueueResizer({ isMobile, isSidebarCollapsed, isQueueVisible, toggleQueue });
-
   useGlobalDndAndSelectionBlockers();
   useTracklistWheelChaining();
   useTouchpadSwipeNavigation();
@@ -284,10 +277,7 @@ export function AppShell() {
       data-titlebar-platform={titlebarPlatform}
       data-fullscreen={isWindowFullscreen || undefined}
       style={{
-        '--sidebar-width': isMobile ? '0px' : (isSidebarCollapsed ? '72px' : 'clamp(200px, 15vw, 220px)'),
-        '--queue-width': isMobile
-          ? '0px'
-          : (isQueueVisible ? `${queueWidth}px` : '0px')
+        '--sidebar-width': isMobile ? '0px' : (isSidebarCollapsed ? '72px' : 'clamp(184px, 17vw, 224px)'),
       } as React.CSSProperties}
       onContextMenu={e => e.preventDefault()}
     >
@@ -309,18 +299,12 @@ export function AppShell() {
           {import.meta.env.DEV && <DevNetworkModeToggle />}
           <div className="spacer" />
           <ConnectionIndicator status={connStatus} isLan={isLan} serverName={serverName} />
-          {!localSourceActive && <NowPlayingDropdown />}
-          {!localSourceActive && <OrbitStartTrigger />}
-          {!isMobile && !isQueueVisible && (
-            <button
-              className="queue-toggle-btn"
-              onClick={toggleQueue}
-              data-tooltip={t('player.toggleQueue')}
-              data-tooltip-pos="bottom"
-            >
-              <PanelRight size={18} />
-            </button>
-          )}
+          <ThemeToggle />
+          <button type="button" className="history-nav-btn shell-settings"
+            onClick={() => navigate('/settings')} aria-label={t('sidebar.settings')}
+            data-tooltip={t('sidebar.settings')}>
+            <Settings size={17} />
+          </button>
         </header>
         <OrbitSessionBar />
         <DiscordBanner/>
@@ -336,7 +320,7 @@ export function AppShell() {
                 : 'app-shell-route-scroll__viewport'
             }
             viewportId={APP_MAIN_SCROLL_VIEWPORT_ID}
-            measureDeps={[location.pathname, isQueueVisible, queueWidth, floatingPlayerBar]}
+            measureDeps={[location.pathname, floatingPlayerBar]}
             railInset="panel"
           >
             <Suspense fallback={null}>
@@ -352,20 +336,14 @@ export function AppShell() {
         {!isMobile && <RewindAnnouncement />}
         <RewindStoryHost />
       </main>
-      {!isMobile && (
-        <AppShellQueueResizerSeam
-          isQueueVisible={isQueueVisible}
-          queueWidth={queueWidth}
-          queueHandleTop={queueHandleTop}
-          isMainScrolling={isMainScrolling}
-          setIsDraggingQueue={setIsDraggingQueue}
-          handleQueueHandleMouseDown={handleQueueHandleMouseDown}
-          t={t}
-        />
+      {!isMobilePlayer && !perfFlags.disableQueuePanelMount && (
+        <QueueDrawer open={isQueueVisible} onClose={closeQueue} label={t('player.toggleQueue')}>
+          {!localSourceActive && <div className="queue-drawer-remote"><NowPlayingDropdown /><OrbitStartTrigger /></div>}
+          <QueuePanel />
+        </QueueDrawer>
       )}
-      {!isMobile && !perfFlags.disableQueuePanelMount && <QueuePanel />}
       {isMobile && !isMobilePlayer && <BottomNav />}
-      {!isMobilePlayer && <PlayerBar />}
+      {!isMobilePlayer && <PlayerBar onToggleQueue={toggleQueue} queueOpen={isQueueVisible} />}
       {isFullscreenOpen && (
         fullscreenPlayerStyle === 'immersive'
           ? <FullscreenPlayerImmersive onClose={toggleFullscreen} />

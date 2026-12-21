@@ -14,6 +14,8 @@
 @import './player-bar.css';
 @import './eq-popup.css';
 @import './queue-panel.css';
+@import './queue-drawer.css';
+
 @import './overlayscrollarea-shared-queue-mini-sidebar-menus.css';
 @import './bottomnav-component.css';
 @import './mobile-more-sheet.css';

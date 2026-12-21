@@ -6,17 +6,17 @@
 .app-shell[data-titlebar] {
   grid-template-rows: var(--titlebar-height) minmax(0, 1fr) var(--player-height);
   grid-template-areas:
-    "titlebar titlebar titlebar"
-    "sidebar  main     queue"
-    "player   player   player";
+    "titlebar titlebar"
+    "sidebar main"
+    "player player";
 }
 
 /* When player bar is floating with titlebar, content extends to bottom */
 .app-shell[data-titlebar].floating-player {
   grid-template-rows: var(--titlebar-height) minmax(0, 1fr);
   grid-template-areas:
-    "titlebar titlebar titlebar"
-    "sidebar  main     queue";
+    "titlebar titlebar"
+    "sidebar main";
 }
 
 /* Resize grips — Linux only; replace the native GTK grips lost when
