@@ -34,6 +34,7 @@ mod power_notify_linux;
 mod power_notify_win;
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 mod power_resume;
+mod native_local_input;
 pub mod preload_commands;
 mod preserve_worker;
 pub mod preview;

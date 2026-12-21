@@ -30,7 +30,12 @@ pub(crate) fn initialize(app: &mut tauri::App) -> Result<(), String> {
         migration_write_barrier,
     )
     .map_err(|e| format!("library store init failed: {e}"))?;
-    let runtime = psysonic_library::LibraryRuntime::new(Arc::new(store));
+    let store = Arc::new(store);
+    let local_store = Arc::clone(&store);
+    app.manage(psysonic_core::ports::LocalTrackPathQuery::new(move |server, track| {
+        psysonic_library::local_source::resolve_track_path(&local_store, server, track)
+    }));
+    let runtime = psysonic_library::LibraryRuntime::new(store);
     app.manage(runtime);
     library_identity_maintenance::setup_library_identity_maintenance(app.handle());
     library_scheduler::spawn(app.handle().clone());

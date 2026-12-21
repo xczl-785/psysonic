@@ -114,6 +114,8 @@ pub async fn audio_play(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    let (url, local_original_verified) =
+        crate::native_local_input::resolve_native_local_input(&app, url, local_original_verified)?;
     let start_paused = start_paused.unwrap_or(false);
     let require_start_seek = require_start_seek.unwrap_or(false);
     let start_secs = start_secs.unwrap_or(0.0).max(0.0);
@@ -800,6 +802,8 @@ pub async fn audio_chain_preload(
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
+    let (url, local_original_verified) =
+        crate::native_local_input::resolve_native_local_input(&app, url, local_original_verified)?;
     // Idempotent: already chained this track → nothing to do.
     {
         let chained = state.chained_info.lock().unwrap();

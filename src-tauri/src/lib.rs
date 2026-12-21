@@ -13,6 +13,8 @@ mod library_identity_maintenance;
 mod linux_desktop_entry;
 pub mod linux_wayland_renderer;
 mod startup;
+mod local_library;
+mod local_cover;
 pub mod theme_animation;
 pub(crate) mod theme_import;
 
@@ -108,6 +110,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         // it as a String at the edge instead of relying on this cast.
         .dangerously_cast_bigints_to_number()
         .commands(tauri_specta::collect_commands![
+            local_library::local_library_refresh,
+            local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             psysonic_library::browse_support::library_get_catalog_year_bounds,
             psysonic_library::browse_support::library_get_genre_album_counts,
@@ -595,6 +599,8 @@ pub fn run() {
         })
         .on_window_event(startup::window_events::handle)
         .invoke_handler(tauri::generate_handler![
+            local_library::local_library_refresh,
+            local_cover::local_library_cover,
             greet,
             theme_import::import_theme_zip,
             desktop_palette::read_desktop_palette,

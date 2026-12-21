@@ -4,8 +4,8 @@
 //! starts playback). All three live in this audio submodule.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -14,8 +14,8 @@ use tauri::{AppHandle, Emitter, State};
 use psysonic_analysis::analysis_runtime::AnalysisBackfillPriority;
 
 use super::analysis_dispatch::{
-    prepare_playback_analysis, source_analysis_allowed, spawn_track_analysis_bytes,
-    spawn_track_analysis_file, TrackAnalysisOrigin,
+    TrackAnalysisOrigin, prepare_playback_analysis, source_analysis_allowed,
+    spawn_track_analysis_bytes, spawn_track_analysis_file,
 };
 use super::engine::AudioEngine;
 use super::helpers::{analysis_cache_track_id, same_playback_target};
@@ -205,6 +205,19 @@ pub async fn audio_preload(
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
     let track_id_for_events = logical_trim.clone();
+    // Report the incoming locator to the frontend, which owns preload request identity.
+    let requested_url = url.clone();
+    let (url, local_original_verified) = match crate::native_local_input::resolve_native_local_input(
+        &app,
+        url,
+        local_original_verified,
+    ) {
+        Ok(resolved) => resolved,
+        Err(error) => {
+            emit_preload_cancelled(&app, requested_url, track_id_for_events);
+            return Err(error);
+        }
+    };
     let snapshot = PreloadSnapshot::capture(&state);
 
     let is_local = url.starts_with("psysonic-local://");
@@ -218,11 +231,11 @@ pub async fn audio_preload(
                 "[stream] audio_preload: local file missing path={}",
                 path.display()
             );
-            emit_preload_cancelled(&app, url, track_id_for_events);
+            emit_preload_cancelled(&app, requested_url, track_id_for_events);
             return Ok(());
         }
         if !snapshot.is_current(&state) {
-            emit_preload_cancelled(&app, url, track_id_for_events);
+            emit_preload_cancelled(&app, requested_url, track_id_for_events);
             return Ok(());
         }
         if source_analysis_allowed(&url, local_original_verified) {
@@ -236,10 +249,10 @@ pub async fn audio_preload(
             );
         }
         if !snapshot.is_current(&state) {
-            emit_preload_cancelled(&app, url, track_id_for_events);
+            emit_preload_cancelled(&app, requested_url, track_id_for_events);
             return Ok(());
         }
-        emit_preload_ready(&app, url, track_id_for_events);
+        emit_preload_ready(&app, requested_url, track_id_for_events);
         return Ok(());
     }
 
