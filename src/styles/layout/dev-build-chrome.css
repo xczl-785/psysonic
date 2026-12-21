@@ -1,25 +1,4 @@
-/* Dev-only chrome: shared data dir with prod, but visually unmistakable.
- *
- * The brand block steps aside while the theme watcher is running (`--theme-watch`
- * sets `data-theme-watch` on the root). Authoring a theme means judging the
- * sidebar's real colours, and a red bar across the brand makes that impossible —
- * it also covers exactly the area a theme may replace with its own wordmark.
- * Every other dev marker below stays put, so a dev build is still unmistakable. */
-html[data-dev-build]:not([data-theme-watch]) .sidebar-brand {
-  background: #b91c1c;
-  border-bottom-color: rgba(0, 0, 0, 0.22);
-}
-
-html[data-dev-build]:not([data-theme-watch]) .sidebar-brand svg {
-  --logo-color-start: #fff;
-  --logo-color-end: #fecaca;
-}
-
-/* Seasonal decorations would sink into the red bar: give them a light edge. */
-html[data-dev-build]:not([data-theme-watch]) .sidebar-brand .sidebar-brand-hat,
-html[data-dev-build]:not([data-theme-watch]) .sidebar-brand .sidebar-brand-fireworks {
-  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff);
-}
+/* Dev-only chrome: visually distinguish the development build. */
 
 /* Scope the dev-grey to the real title bar only — the Settings window-button
  * style previews reuse `.titlebar-btn` classes and must show true colours. */
@@ -41,7 +20,7 @@ html[data-dev-build] .titlebar .titlebar-btn:focus-visible {
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 
-/* Narrow/mobile: sidebar logo is hidden — fixed red DEV square top-left. */
+/* Narrow/mobile: keep the fixed red DEV badge at top-left. */
 html[data-dev-build] .dev-build-badge {
   display: none;
 }

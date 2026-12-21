@@ -9,11 +9,6 @@ import { useSidebarStore } from '@/features/sidebar/store/sidebarStore';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { PanelLeft, PanelLeftClose, Trash2 } from 'lucide-react';
-import PsysonicLogo from '@/ui/PsysonicLogo';
-import PSmallLogo from '@/ui/PSmallLogo';
-import SantaHat from '@/ui/SantaHat';
-import NewYearFireworks from '@/ui/NewYearFireworks';
-import { useBrandDecoration } from '@/lib/seasonal/brandDecoration';
 import {
   filterPlaylistsByOwnership,
   sortPlaylistList,
@@ -314,22 +309,9 @@ export default function Sidebar({
     fetchPlaylists();
   }, [playlistsExpanded, isLoggedIn, fetchPlaylists, playlistServerScopeKey]);
 
-  const brandDecoration = useBrandDecoration();
   return (
     <>
     <aside className={`sidebar ${isCollapsed ? 'collapsed' : ''}`}>
-      <div className="sidebar-brand" aria-hidden>
-        <span className="sidebar-brand-mark">
-          {isCollapsed
-            ? <PSmallLogo style={{ height: '32px', width: 'auto' }} />
-            : <PsysonicLogo style={{ height: '28px', width: 'auto' }} />
-          }
-          {/* Seasonal decoration: hat on the "P", fireworks behind the waves. */}
-          {brandDecoration === 'santaHat' && <SantaHat className="sidebar-brand-hat" />}
-          {brandDecoration === 'newYear' && <NewYearFireworks className="sidebar-brand-fireworks" />}
-        </span>
-      </div>
-
       <button
         className="collapse-btn"
         onClick={toggleCollapse}
