@@ -194,3 +194,6 @@
   .vinyl-lyrics { margin-top: 0; }
   .vinyl-metadata { margin-bottom: 7px; }
 }
+[data-theme='netease-light'] .vinyl-transport .fs-seekbar-times { color: #6d5b65; }
+[data-theme='netease-light'] .vinyl-transport .fs-seekbar-bg { background: #d8ccd2; }
+[data-theme='netease-light'] .vinyl-transport .fs-seekbar-buf { background: #baa8b1; }
