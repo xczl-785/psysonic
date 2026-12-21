@@ -28,5 +28,12 @@
 **Evidence**:
 - `src/features/deviceSync/utils/runDeviceSyncExecution.ts`（`runDeviceSyncSummaryPrompt`、`runDeviceSyncExecute`）；`src/features/deviceSync/utils/deviceSyncOwnerKeys.ts`（`deviceSyncOwnerKey`）
 
+### OFFLINE-04: 原生曲目不是下载或热缓存。
+
+原文件路径在独立的 `local_track_file` 中；仅以来源和曲目 ID 查找已授权文件。移除目录、重建索引和清理缓存不删除或覆盖音乐文件。封面是可重建的派生缓存。
+
+**Evidence**:
+- `src-tauri/crates/psysonic-library/src/local_source.rs`（`resolve_track_path`）；`src-tauri/src/local_cover.rs`。
+
 ## 验证边界
 源码核对；未跑真实断网、可移除设备和同步中断复验。

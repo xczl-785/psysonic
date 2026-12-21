@@ -28,5 +28,12 @@
 **Evidence**:
 - `src/features/search/hooks/useLiveSearchQuery.ts`、`src/lib/library/searchRace.ts`（`raceLiveSearch`）、`src/features/search/hooks/useAdvancedSearchRunner.ts`、`src/lib/library/advancedSearchLocal.ts`（`runLocalAdvancedSearch`、`runNetworkAdvancedYearAlbums`）
 
+### LIB-04: 原生曲库按用户所选根目录扫描并发布索引。
+
+递归读取 FLAC/MP3/M4A/AAC/ALAC/WAV/OGG/Opus/AIFF 的标签与时长；缺标题用文件名，无法解析的文件不阻塞。每个根映射为曲库范围中的目录；手动刷新替代该来源索引，浏览与搜索沿用 SQLite。支持本地专辑封面（嵌入或同目录 cover/folder/front）及真实目录树。首版不监听文件变更或跟踪跨目录移动。
+
+**Evidence**:
+- `src-tauri/crates/psysonic-library/src/local_source.rs`、`src/features/settings/components/LocalMusicDirectories.tsx`。
+
 ## 验证边界
 源码核对；未测大库耗时、网络切换或真实多服索引。

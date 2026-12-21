@@ -23,10 +23,17 @@ Profile ID、本地索引键和连接地址有不同职责。合并库沿配置�
 - `src/lib/server/serverLookup.ts`（`findServerInListByIdOrIndexKey`）；`src/lib/library/libraryBrowseScope.ts`（`deriveLibraryBrowseScope`、`deriveLibraryBrowseServerIdsWithFallback`）
 ### SERVER-03: 本机接入不是原生文件夹模式。
 
-本 fork 提供独立 Windows x64 loopback Navidrome 入口，仍需在服务器上建账号和扫描，并在客户端连接。以 [server README](../server/README.md) 为操作依据；[DEFERRED.md](../docs/deferred/README.md) 的无服务器文件夹模式不是现有能力。
+本 fork 提供独立 Windows x64 loopback Navidrome 入口，仍需在服务器上建账号和扫描，并在客户端连接。以 [server README](../server/README.md) 为操作依据。原生目录与该入口相互独立。
 
 **Evidence**:
 - `server/README.md`；`docs/deferred/README.md`。
+
+### SERVER-04: 原生目录是一等来源，不是一台服务器。
+
+首次启动可选本地曲库和音乐目录，无需账号或 Subsonic 服务。原生配置使用保留的 `local-<uuid>` 索引键，远端地址不能占用该保留命名空间；本地配置不执行端点探测、远程同步、队列上传或 scrobble。其连接指示器显示扫描失败/进度而非断线。切回远端配置仍走原有路由。
+
+**Evidence**:
+- `src/features/auth/pages/Login.tsx`、`src/store/authStoreTypes.ts`、`src/lib/server/serverBaseUrl.ts`、`src/lib/api/subsonicNetworkGuard.ts`。
 
 ## 验证边界
 源码核对；未实测 LAN/公网切换、服务端版本兼容或启动 Navidrome。

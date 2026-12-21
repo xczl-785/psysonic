@@ -34,5 +34,12 @@
 **Evidence**:
 - `src/features/playback/utils/playback/autodjAutoAdvance.ts`（`shouldJsDriveAutodjTransition`、`nextQueueRefForTransition`）、`src/features/playback/utils/playback/autodjAlbumGapless.ts`（`isOrderedAlbumPair`）、`src/features/playback/utils/playback/autodjManualBlend.ts`
 
+### AUDIO-05: 原生文件用原始音频分析。
+
+原生曲库定位符解析到真实文件后，走既有原文件 provenance 分支供波形、响度与过渡使用；不通过服务器转码，也不把原文件写入离线缓存。分析策略仍由现有用户设置决定。
+
+**Evidence**:
+- `src-tauri/crates/psysonic-audio/src/native_local_input.rs`；`src-tauri/src/startup/services.rs`。
+
 ## 验证边界
 核对引擎与 AutoDJ 测试源码；未运行测试、设备切换或听感对照。

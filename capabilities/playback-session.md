@@ -40,5 +40,12 @@
 **Evidence**:
 - `src/shortcuts/runtime.ts`（`matchInAppShortcutAction`）、`src/store/globalShortcutsStore.ts`、`src-tauri/src/startup/platform_media.rs`（`initialize`）、`src/features/playback/store/playbackRouting.ts`（`withPlaybackRouting`）
 
+### PLAY-06: 原生曲库沿用播放队列。
+
+前端交给音频引擎的是来源和曲目 ID 的路径无关定位符；原生端授权后通过现有本机音频协议打开原文件，支持 seek 和 gapless。缺失文件走播放器错误/跳过路径；持久队列不保存原文件绝对路径。
+
+**Evidence**:
+- `src/lib/media/nativeLocalSource.ts`；`src-tauri/crates/psysonic-audio/src/native_local_input.rs`；`src/features/playback/store/playTrackAction.ts`。
+
 ## 验证边界
 核对实现及队列对账测试源码；未运行播放器、媒体键或服务器联机。

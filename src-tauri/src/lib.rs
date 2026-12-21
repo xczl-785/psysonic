@@ -111,6 +111,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
         .commands(tauri_specta::collect_commands![
             local_library::local_library_refresh,
+            local_library::local_library_lyrics,
             local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             psysonic_library::browse_support::library_get_catalog_year_bounds,
@@ -600,6 +601,7 @@ pub fn run() {
         .on_window_event(startup::window_events::handle)
         .invoke_handler(tauri::generate_handler![
             local_library::local_library_refresh,
+            local_library::local_library_lyrics,
             local_cover::local_library_cover,
             greet,
             theme_import::import_theme_zip,
