@@ -65,6 +65,8 @@ More translations are added over time.
 
 ---
 
+[Current capabilities / fork capability index](capabilities/README.md)
+
 ## What is Psysonic?
 
 Psysonic is a desktop music client for self-hosted music libraries. It is designed for people who want the freedom of their own server without giving up the comfort, polish and speed of a modern music app.
