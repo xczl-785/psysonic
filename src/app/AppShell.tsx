@@ -346,7 +346,7 @@ export function AppShell() {
       {!isMobilePlayer && <PlayerBar onToggleQueue={toggleQueue} queueOpen={isQueueVisible} />}
       {isFullscreenOpen && (
         fullscreenPlayerStyle === 'vinyl'
-          ? <FullscreenPlayerVinyl onClose={toggleFullscreen} />
+          ? <FullscreenPlayerVinyl onClose={toggleFullscreen} themeToggle={<ThemeToggle />} />
           : fullscreenPlayerStyle === 'immersive'
           ? <FullscreenPlayerImmersive onClose={toggleFullscreen} />
           : fullscreenPlayerStyle === 'prism'

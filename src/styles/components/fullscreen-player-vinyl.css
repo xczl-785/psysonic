@@ -173,3 +173,24 @@
 @media (prefers-reduced-motion: reduce) {
   .vinyl-player, .vinyl-record, .vinyl-arm { animation: none; transition: none; }
 }
+
+.vinyl-theme-toggle { position: absolute; z-index: 9; top: 43px; right: clamp(20px, 4vw, 52px); }
+.vinyl-lyrics { display: flex; flex-direction: column; margin-top: 104px; }
+.vinyl-metadata { text-align: left; padding: 0 14px; flex: none; margin-bottom: 15px; }
+.vinyl-lyrics-lines { position: relative; flex: 1; min-height: 0; }
+[data-theme='netease-light'] .vinyl-player { color: #282025; background: #f6f0f2; }
+[data-theme='netease-light'] .vinyl-player::before {
+  background: radial-gradient(ellipse at 25% 37%, rgb(255 255 255 / 12%), rgb(249 243 245 / 64%) 74%),
+    linear-gradient(0deg, #f6f0f2 0%, transparent 65%);
+}
+[data-theme='netease-light'] .vinyl-backdrop { opacity: .26; }
+[data-theme='netease-light'] .vinyl-close { color: #292026; border-color: #dacdd3; background: #fff8; }
+[data-theme='netease-light'] .vinyl-metadata p,
+[data-theme='netease-light'] .vinyl-lyrics-status { color: #62555c; }
+[data-theme='netease-light'] .vinyl-lyrics :is(.fsa-lyric-line, .lyrics-zoom-badge, .fsa-plain-line) { color: #554751; }
+[data-theme='netease-light'] .vinyl-lyrics .fsa-lyric-line:is(.fsal-active, :hover) { color: #24161c; }
+[data-theme='netease-light'] .vinyl-controls .fs-btn:not(.fs-btn-play) { color: #31242c; }
+@media (max-width: 760px) {
+  .vinyl-lyrics { margin-top: 0; }
+  .vinyl-metadata { margin-bottom: 7px; }
+}

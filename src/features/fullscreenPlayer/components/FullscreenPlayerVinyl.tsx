@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { ChevronDown, Disc3, SkipBack, SkipForward } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useViewPlaying, useViewTrack } from '@/features/hub';
@@ -12,7 +12,7 @@ import { FsLyricsApple } from './FsLyricsApple';
 import { FsPlayBtn } from './FsPlayBtn';
 import { FsSeekbar } from './FsSeekbar';
 
-export default function FullscreenPlayerVinyl({ onClose }: { onClose: () => void }) {
+export default function FullscreenPlayerVinyl({ onClose, themeToggle }: { onClose: () => void; themeToggle?: ReactNode }) {
   const { t } = useTranslation();
   const track = useViewTrack();
   const playing = useViewPlaying();
@@ -57,6 +57,7 @@ export default function FullscreenPlayerVinyl({ onClose }: { onClose: () => void
     <button ref={close} className="vinyl-close" type="button" onClick={onClose} aria-label={t('player.closeFullscreen')}>
       <ChevronDown size={23} />
     </button>
+    {themeToggle && <div className="vinyl-theme-toggle">{themeToggle}</div>}
     {track && <>
       <div className="vinyl-art">
         <div className="vinyl-deck" aria-hidden="true">
@@ -68,14 +69,16 @@ export default function FullscreenPlayerVinyl({ onClose }: { onClose: () => void
           </div>
           <div className="vinyl-arm"><div className="vinyl-arm-shaft" /></div>
         </div>
+      </div>
+      <div className="vinyl-lyrics">
         <div className="vinyl-metadata">
           <h1 title={track.title}>{track.title}</h1>
           {[track.artist, track.album === track.title ? '' : track.album].filter(Boolean).length > 0 &&
             <p>{[track.artist, track.album === track.title ? '' : track.album].filter(Boolean).join(' · ')}</p>}
         </div>
-      </div>
-      <div className="vinyl-lyrics">
-        <FsLyricsApple currentTrack={track} readable />
+        <div className="vinyl-lyrics-lines">
+          <FsLyricsApple currentTrack={track} readable />
+        </div>
       </div>
       <div className="vinyl-transport">
         <div className="vinyl-controls" ref={controls}>
