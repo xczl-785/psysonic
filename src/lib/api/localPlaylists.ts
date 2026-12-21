@@ -1,7 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { SubsonicPlaylist, SubsonicSong } from './subsonicTypes';
 import { findServerByIdOrIndexKey } from '@/lib/server/serverLookup';
-import { useAuthStore } from '@/store/authStore';
 
 export type LocalPlaylistMutation =
   | { type: 'create'; name: string; songIds: string[] }
@@ -11,7 +10,7 @@ export type LocalPlaylistMutation =
   | { type: 'delete'; id: string };
 
 export function localPlaylistServer(serverId?: string | null): string | undefined {
-  const profile = serverId ? findServerByIdOrIndexKey(serverId) : useAuthStore.getState().getActiveServer();
+  const profile = findServerByIdOrIndexKey(serverId || undefined);
   return profile?.kind === 'local' ? profile.id : undefined;
 }
 
