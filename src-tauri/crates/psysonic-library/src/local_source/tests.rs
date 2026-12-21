@@ -289,3 +289,104 @@ fn local_ratings_and_favorites_survive_refresh_and_reopen_by_owner() {
     assert!(favorites.albums.is_empty());
     assert_eq!(favorites.tracks.len(), 1);
 }
+
+#[test]
+fn registered_refresh_upgrades_legacy_stamps_then_is_noop_and_respects_empty_registration() {
+    let temp = tempfile::tempdir().unwrap();
+    fs::write(temp.path().join("Legacy.wav"), wav(1)).unwrap();
+    let roots = [temp.path().display().to_string()];
+    let store = LibraryStore::open_in_memory();
+    refresh(&store, SOURCE, &roots).unwrap();
+    let id = search_tracks(&store, SOURCE, "Legacy", 1, &[])
+        .unwrap()
+        .remove(0)
+        .id;
+    store
+        .with_conn_mut("legacy", |db| {
+            db.execute("UPDATE local_track_file SET file_revision='100:123'", [])?;
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(
+        refresh_registered(&store, SOURCE, &[])
+            .unwrap()
+            .unwrap()
+            .track_count,
+        1
+    );
+    assert_eq!(
+        search_tracks(&store, SOURCE, "Legacy", 1, &[]).unwrap()[0].id,
+        id
+    );
+    assert!(refresh_registered(&store, SOURCE, &[]).unwrap().is_none());
+    refresh(&store, SOURCE, &[]).unwrap();
+    assert!(
+        refresh_registered(&store, SOURCE, &roots)
+            .unwrap()
+            .is_none()
+    );
+    assert!(resolve_track_path(&store, SOURCE, &id).unwrap().is_none());
+    assert!(temp.path().join("Legacy.wav").is_file());
+}
+
+#[test]
+fn rename_keeps_identity_and_owned_state_but_duplicate_moves_do_not() {
+    let temp = tempfile::tempdir().unwrap();
+    let one = temp.path().join("One");
+    let two = temp.path().join("Two");
+    fs::create_dir_all(&one).unwrap();
+    fs::create_dir_all(&two).unwrap();
+    let file = one.join("Before.wav");
+    fs::write(&file, wav(1)).unwrap();
+    fs::write(one.join("Ambiguous.wav"), wav(2)).unwrap();
+    fs::write(two.join("Twin.wav"), wav(2)).unwrap();
+    let roots = [one.display().to_string(), two.display().to_string()];
+    let store = LibraryStore::open_in_memory();
+    refresh(&store, SOURCE, &roots).unwrap();
+    let id = search_tracks(&store, SOURCE, "Before", 1, &[])
+        .unwrap()
+        .remove(0)
+        .id;
+    let ambiguous = search_tracks(&store, SOURCE, "Ambiguous", 1, &[])
+        .unwrap()
+        .remove(0)
+        .id;
+    set_entity_starred(&store, SOURCE, "track", &id, true).unwrap();
+    set_entity_rating(&store, SOURCE, "track", &id, 4).unwrap();
+    store.with_conn_mut("stats/playlists",|db| {
+        db.execute("UPDATE track SET play_count=8 WHERE server_id=?1 AND id=?2", params![SOURCE,id])?;
+        db.execute("INSERT INTO local_playlist (server_id,id,name,created_ms,changed_ms) VALUES (?1,'p','Saved',0,0)", [SOURCE])?;
+        db.execute("INSERT INTO local_playlist_entry VALUES (?1,'p',0,?2)", params![SOURCE,id])?;
+        Ok(())
+    }).unwrap();
+    let moved = two.join("After.wav");
+    fs::rename(&file, &moved).unwrap();
+    fs::rename(one.join("Ambiguous.wav"), one.join("New.wav")).unwrap();
+    refresh_registered(&store, SOURCE, &[]).unwrap().unwrap();
+    assert_eq!(
+        resolve_track_path(&store, SOURCE, &id).unwrap(),
+        Some(moved.canonicalize().unwrap().display().to_string())
+    );
+    assert_eq!(
+        search_tracks(&store, SOURCE, "After", 1, &[]).unwrap()[0].id,
+        id
+    );
+    assert_ne!(
+        search_tracks(&store, SOURCE, "New", 1, &[]).unwrap()[0].id,
+        ambiguous
+    );
+    let (stars, rating, plays, entry): (Option<i64>,i64,i64,String) = store.with_read_conn(|db|
+        db.query_row("SELECT starred_at,user_rating,play_count,(SELECT track_id FROM local_playlist_entry WHERE server_id=?1 AND playlist_id='p') FROM track WHERE server_id=?1 AND id=?2", params![SOURCE,id], |row|
+            Ok((row.get(0)?,row.get(1)?,row.get(2)?,row.get(3)?)))
+    ).unwrap();
+    assert!(stars.is_some());
+    assert_eq!((rating, plays, entry), (4, 8, id.clone()));
+    fs::write(&file, wav(3)).unwrap();
+    refresh_registered(&store, SOURCE, &[]).unwrap().unwrap();
+    let replacement = search_tracks(&store, SOURCE, "Before", 1, &[])
+        .unwrap()
+        .remove(0)
+        .id;
+    assert_ne!(replacement, id);
+    assert_eq!(fs::read(moved).unwrap(), wav(1));
+}

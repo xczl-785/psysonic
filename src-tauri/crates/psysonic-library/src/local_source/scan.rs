@@ -1,4 +1,58 @@
 use super::*;
+use std::collections::{HashMap, HashSet};
+use std::io::Read;
+
+pub(super) struct IndexedTrack {
+    pub id: String,
+    pub root_id: String,
+    pub revision: String,
+}
+
+pub(super) struct Scan {
+    pub changed: Vec<LocalTrack>,
+    pub removed: Vec<String>,
+    pub directories: Vec<(String, String)>,
+    pub total: usize,
+    pub skipped: usize,
+}
+
+fn revision_key(meta: &fs::Metadata) -> Option<String> {
+    let modified = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    let base = format!("v2:{}:{}", meta.len(), modified.as_nanos());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        Some(format!(
+            "{base}:{}:{}:{}:{}",
+            meta.dev(),
+            meta.ino(),
+            meta.ctime(),
+            meta.ctime_nsec()
+        ))
+    }
+    #[cfg(not(unix))]
+    Some(base)
+}
+
+fn fingerprint(revision: &str) -> Option<&str> {
+    let (stamp, hash) = revision.split_once('|')?;
+    (stamp.starts_with("v2:") && hash.len() == 64).then_some(hash)
+}
+
+fn digest(path: &Path) -> Option<String> {
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0; 64 * 1024];
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Some(format!("{:x}", hasher.finalize()))
+}
+
 use lofty::config::{ParseOptions, ParsingMode};
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::probe::Probe;
@@ -31,7 +85,13 @@ pub(super) struct LocalTrack {
 pub(super) fn collect(
     folders: &[LocalFolder],
     known: &BTreeMap<PathBuf, usize>,
-) -> Result<(Vec<LocalTrack>, Vec<(String, String)>, usize), String> {
+    indexed: &HashMap<String, IndexedTrack>,
+    taken: &HashSet<String>,
+) -> Result<Scan, String> {
+    let mut seen = HashSet::new();
+    let mut existing = HashSet::new();
+    let mut current_hashes: HashMap<String, usize> = HashMap::new();
+    let mut total = 0;
     let mut tracks = Vec::new();
     let mut directories = Vec::new();
     let mut skipped = 0;
@@ -81,8 +141,56 @@ pub(super) fn collect(
                             | "aiff"
                             | "aifc"
                     ) {
-                        if let Some(track) = read_track(&path, root_path, root, suffix) {
+                        let Some(path_str) = path.to_str() else {
+                            skipped += 1;
+                            continue;
+                        };
+                        seen.insert(path_str.to_owned());
+                        let Some(meta) = entry.metadata().ok() else {
+                            skipped += 1;
+                            continue;
+                        };
+                        let Some(stamp) = revision_key(&meta) else {
+                            skipped += 1;
+                            continue;
+                        };
+                        let old = indexed.get(path_str);
+                        if let Some(old) = old {
+                            if old.root_id == root.id
+                                && old
+                                    .revision
+                                    .split_once('|')
+                                    .is_some_and(|(recorded, _)| recorded == stamp)
+                            {
+                                if let Some(hash) = fingerprint(&old.revision) {
+                                    *current_hashes.entry(hash.to_owned()).or_default() += 1;
+                                    existing.insert(path_str.to_owned());
+                                    total += 1;
+                                    continue;
+                                }
+                            }
+                        }
+                        if let Some(mut track) =
+                            read_track(&path, root_path, root, suffix, &meta, &stamp)
+                        {
+                            if let Some(old) = old {
+                                track.id.clone_from(&old.id);
+                            }
+                            *current_hashes
+                                .entry(fingerprint(&track.revision).unwrap().to_owned())
+                                .or_default() += 1;
+                            existing.insert(path_str.to_owned());
                             tracks.push(track);
+                            total += 1;
+                        } else if let Some(old) = old {
+                            // A watcher may see a temporarily unreadable file while a
+                            // writer is replacing it. Keep the last valid snapshot.
+                            if let Some(hash) = fingerprint(&old.revision) {
+                                *current_hashes.entry(hash.to_owned()).or_default() += 1;
+                            }
+                            existing.insert(path_str.to_owned());
+                            total += 1;
+                            skipped += 1;
                         } else {
                             skipped += 1;
                         }
@@ -91,8 +199,56 @@ pub(super) fn collect(
             }
         }
     }
+    let mut old_hashes = HashMap::<&str, Vec<(&str, &IndexedTrack)>>::new();
+    for (path, track) in indexed {
+        if let Some(hash) = fingerprint(&track.revision) {
+            old_hashes.entry(hash).or_default().push((path, track));
+        }
+    }
+    let mut removed: Vec<_> = indexed
+        .iter()
+        .filter(|(p, _)| !existing.contains(*p))
+        .map(|(_, track)| track.id.clone())
+        .collect();
+    for track in &mut tracks {
+        if indexed.contains_key(&track.path) {
+            continue;
+        }
+        let hash = fingerprint(&track.revision).unwrap();
+        if current_hashes.get(hash) == Some(&1) {
+            if let Some(matches) = old_hashes.get(hash) {
+                if let [(old_path, old)] = matches.as_slice() {
+                    if !seen.contains(*old_path) {
+                        track.id.clone_from(&old.id);
+                        // Delete the prior original mapping as part of replacement.
+                        continue;
+                    }
+                }
+            }
+        }
+        if taken.contains(&track.id) {
+            for attempt in 0_u64.. {
+                let id = stable_id(
+                    "track",
+                    &[&track.path, &track.revision, &attempt.to_string()],
+                );
+                if !taken.contains(&id) {
+                    track.id = id;
+                    break;
+                }
+            }
+        }
+    }
     tracks.sort_unstable_by(|a, b| a.id.cmp(&b.id));
-    Ok((tracks, directories, skipped))
+    removed.sort_unstable();
+    directories.sort_unstable();
+    Ok(Scan {
+        changed: tracks,
+        removed,
+        directories,
+        total,
+        skipped,
+    })
 }
 
 fn read_track(
@@ -100,11 +256,12 @@ fn read_track(
     root_path: &Path,
     root: &LocalFolder,
     suffix: String,
+    meta: &fs::Metadata,
+    stamp: &str,
 ) -> Option<LocalTrack> {
     if !authorized_file(path, root_path) {
         return None;
     }
-    let meta = fs::metadata(path).ok()?;
     let properties = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
     let tagged = Probe::open(path)
         .ok()?
@@ -161,6 +318,10 @@ fn read_track(
     } else {
         &album_artist
     };
+    let hash = digest(path)?;
+    if revision_key(&fs::metadata(path).ok()?)?.as_str() != stamp {
+        return None;
+    }
     Some(LocalTrack {
         id: stable_id("track", &[original]),
         root_id: root.id.clone(),
@@ -187,6 +348,6 @@ fn read_track(
         suffix,
         size: meta.len().try_into().ok()?,
         modified_ms: properties.as_millis().try_into().ok()?,
-        revision: format!("{}:{}", meta.len(), properties.as_nanos()),
+        revision: format!("{stamp}|{hash}"),
     })
 }

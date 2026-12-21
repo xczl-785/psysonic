@@ -1,4 +1,4 @@
-use super::{LibraryStore, LocalFolder, scan::LocalTrack, unix_ms};
+use super::{LibraryStore, LocalFolder, scan::Scan, unix_ms};
 use rusqlite::params;
 use serde_json::json;
 
@@ -6,33 +6,35 @@ pub(super) fn publish(
     store: &LibraryStore,
     server_id: &str,
     folders: &[LocalFolder],
-    tracks: &[LocalTrack],
-    directories: &[(String, String)],
+    scan: &Scan,
+    directories_changed: bool,
 ) -> Result<(), String> {
     let now = unix_ms();
     store.with_conn_mut("local_source.publish", |conn| {
         let tx = conn.transaction()?;
         tx.execute("DELETE FROM local_cover_cache WHERE server_id=?1", [server_id])?;
-        // Retire the old source-owned state, not any other server's rows. The
-        // LIVE rows and their projections become visible at the same commit.
-        tx.execute("DELETE FROM local_track_file WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM local_library_root WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_genre WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_mood WHERE server_id=?1", [server_id])?;
-        tx.execute("DELETE FROM track_label WHERE server_id=?1", [server_id])?;
-        tx.execute("UPDATE track SET deleted=1 WHERE server_id=?1 AND deleted=0", [server_id])?;
+        // Apply only the original mappings and metadata touched by the scan.
+        for id in &scan.removed {
+            tx.execute("DELETE FROM local_track_file WHERE server_id=?1 AND track_id=?2", params![server_id, id])?;
+            tx.execute("DELETE FROM track_genre WHERE server_id=?1 AND track_id=?2", params![server_id, id])?;
+            tx.execute("DELETE FROM track_mood WHERE server_id=?1 AND track_id=?2", params![server_id, id])?;
+            tx.execute("DELETE FROM track_label WHERE server_id=?1 AND track_id=?2", params![server_id, id])?;
+            tx.execute("UPDATE track SET deleted=1 WHERE server_id=?1 AND id=?2", params![server_id, id])?;
+        }
         for folder in folders {
             tx.execute(
-                "INSERT INTO local_library_root (server_id,id,path,name) VALUES (?1,?2,?3,?4)",
+                "INSERT INTO local_library_root (server_id,id,path,name) VALUES (?1,?2,?3,?4)
+                 ON CONFLICT(server_id,id) DO UPDATE SET path=excluded.path,name=excluded.name",
                 params![server_id, folder.id, folder.path, folder.name],
             )?;
         }
-        {
+        if directories_changed {
+            tx.execute("DELETE FROM local_library_directory WHERE server_id=?1", [server_id])?;
             let mut directory = tx.prepare_cached(
                 "INSERT INTO local_library_directory (server_id,root_id,path,parent,name)
                  VALUES (?1,?2,?3,?4,?5)",
             )?;
-            for (root, path) in directories {
+            for (root, path) in &scan.directories {
                 let (parent, name) = path.rsplit_once('/').unwrap_or(("", path));
                 directory.execute(params![server_id, root, path, parent, name])?;
             }
@@ -56,7 +58,9 @@ pub(super) fn publish(
             )?;
             let mut original = tx.prepare_cached(
                 "INSERT INTO local_track_file (server_id,track_id,root_id,path,file_revision,directory)
-                 VALUES (?1,?2,?3,?4,?5,?6)",
+                 VALUES (?1,?2,?3,?4,?5,?6)
+                 ON CONFLICT(server_id,track_id) DO UPDATE SET root_id=excluded.root_id,
+                   path=excluded.path,file_revision=excluded.file_revision,directory=excluded.directory",
             )?;
             let mut artists = tx.prepare_cached(
                 "INSERT INTO artist (server_id,id,name,name_sort,name_fold,synced_at)
@@ -64,7 +68,7 @@ pub(super) fn publish(
                  ON CONFLICT(server_id,id) DO UPDATE SET name=excluded.name,
                    name_sort=excluded.name_sort, name_fold=excluded.name_fold, synced_at=excluded.synced_at",
             )?;
-            for track in tracks {
+            for track in &scan.changed {
                 let artist = nonempty(&track.artist);
                 let artist_id = artist.map(|_| track.artist_id.as_str());
                 let album_artist = nonempty(&track.album_artist);
@@ -91,15 +95,22 @@ pub(super) fn publish(
                 ])?;
                 let directory = track.relative_path.rsplit_once('/').map_or("", |(parent, _)| parent);
                 original.execute(params![server_id, track.id, track.root_id, track.path, track.revision, directory])?;
-                if let Some(genre) = track.genre.as_ref() {
+                {
                     crate::genre_tags::replace_track_genre_rows(
                         &tx, server_id, &track.id, Some(&track.album_id), Some(&track.root_id),
-                        std::slice::from_ref(genre),
+                        track.genre.as_slice(),
                     )?;
                 }
                 for (name,id) in artist.zip(artist_id).into_iter().chain(album_artist.zip(album_artist_id)) {
                     artists.execute(params![server_id,id,name,name.to_lowercase(),now])?;
                 }
+            }
+        }
+        let registered_ids: Vec<String> = tx.prepare("SELECT id FROM local_library_root WHERE server_id=?1")?
+            .query_map([server_id], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+        for id in registered_ids {
+            if !folders.iter().any(|folder| folder.id == id) {
+                tx.execute("DELETE FROM local_library_root WHERE server_id=?1 AND id=?2", params![server_id,id])?;
             }
         }
         // Keep the artist index and album metadata in sync with the physical
@@ -139,7 +150,7 @@ pub(super) fn publish(
                  last_full_sync_at=excluded.last_full_sync_at,
                  server_track_count=excluded.server_track_count,
                  local_track_count=excluded.local_track_count,sync_phase='ready',last_error=NULL",
-            params![server_id, now, tracks.len() as i64],
+            params![server_id, now, scan.total as i64],
         )?;
         tx.commit()
     })
