@@ -73,6 +73,16 @@ describe('ScrobbleActionButton', () => {
     expect(getByRole('button', { name: 'Force scrobble' })).toBeInTheDocument();
   });
 
+  it('does not surface remote scrobble in the native library', () => {
+    const store = useAuthStore.getState();
+    const id = store.addServer({
+      kind: 'local', name: 'Local library', url: '', username: '', password: '', localRoots: [],
+    });
+    store.setActiveServer(id);
+    const { queryByRole } = renderButton();
+    expect(queryByRole('button', { name: 'Force scrobble' })).not.toBeInTheDocument();
+  });
+
   it('uses the radio tower before submission and BadgeCheck afterward', () => {
     const { container } = renderButton();
     expect(container.querySelector('.player-btn .lucide-radio-tower')).toBeInTheDocument();
