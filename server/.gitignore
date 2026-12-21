@@ -1,0 +1,7 @@
+# Only publish the launcher, its configuration and documentation.
+*
+!.gitignore
+!README.md
+!Start-Server.cmd
+!start.ps1
+!navidrome.toml
