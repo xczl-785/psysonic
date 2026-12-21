@@ -33,7 +33,7 @@ Profile ID、本地索引键和连接地址有不同职责。合并库沿配置�
 首次启动可选本地曲库和音乐目录，无需账号或 Subsonic 服务。原生配置使用保留的 `local-<uuid>` 索引键，远端地址不能占用该保留命名空间；本地配置不执行端点探测、远程同步、队列上传或 scrobble。其连接指示器显示扫描失败/进度而非断线。切回远端配置仍走原有路由。
 
 **Evidence**:
-- `src/features/auth/pages/Login.tsx`、`src/store/authStoreTypes.ts`、`src/lib/server/serverBaseUrl.ts`、`src/lib/api/subsonicNetworkGuard.ts`。
+- `src/features/auth/pages/Login.tsx`、`src/store/authStoreTypes.ts`、`src/lib/server/serverBaseUrl.ts`、`src/lib/network/subsonicNetworkGuard.ts`。
 
 ## 验证边界
 源码核对；未实测 LAN/公网切换、服务端版本兼容或启动 Navidrome。
