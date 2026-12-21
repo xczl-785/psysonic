@@ -406,6 +406,17 @@ mod tests {
         )
         .is_err());
         assert_eq!(detail(&db, SOURCE, id).unwrap().songs.len(), 2);
+        super::super::set_entity_starred(&db, SOURCE, "track", &a, true).unwrap();
+        super::super::set_entity_rating(&db, SOURCE, "track", &a, 4).unwrap();
+        let detail_view = serde_json::to_value(detail(&db, SOURCE, id).unwrap()).unwrap();
+        let owned = detail_view["songs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|song| song["id"] == a)
+            .unwrap();
+        assert!(owned["starred"].is_string());
+        assert_eq!(owned["userRating"], 4);
         mutate(
             &db,
             SOURCE,
