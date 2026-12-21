@@ -13,7 +13,7 @@ export const SONG_LIST_COLUMNS: readonly ColDef[] = [
   { key: 'genre',    i18nKey: 'trackGenre',    minWidth: 70, defaultWidth: 120, required: false, defaultHidden: true },
   // Only shown where the page asks for it (advanced search with a BPM filter).
   { key: 'bpm',      i18nKey: 'trackBpm',      minWidth: 44, defaultWidth: 60,  required: false },
-  { key: 'duration', i18nKey: 'trackDuration', minWidth: 56, defaultWidth: 90,  required: false },
+  { key: 'duration', i18nKey: 'trackDuration', minWidth: 56, defaultWidth: 112,  required: false },
 ];
 
 export const SONG_LIST_STORAGE_KEY = 'psysonic_song_list_columns';

@@ -12,9 +12,9 @@ export const COLUMNS: readonly ColDef[] = [
   { key: 'num',        i18nKey: null,              minWidth: 60,  defaultWidth: 60,  required: true,  align: 'end' },
   { key: 'title',      i18nKey: 'trackTitle',      ...TRACK_TITLE_COL, defaultWidth: 272, required: true },
   { key: 'artist',     i18nKey: 'trackArtist',     minWidth: 80,  defaultWidth: 132, required: false },
-  { key: 'favorite',   i18nKey: 'trackFavorite',   minWidth: 50,  defaultWidth: 70,  required: false, align: 'center' },
+  { key: 'favorite',   i18nKey: 'trackFavorite',   minWidth: 50,  defaultWidth: 96,  required: false, align: 'center' },
   { key: 'rating',     i18nKey: 'trackRating',     minWidth: 80,  defaultWidth: 120, required: false, align: 'center' },
-  { key: 'duration',   i18nKey: 'trackDuration',   minWidth: 72,  defaultWidth: 92,  required: false },
+  { key: 'duration',   i18nKey: 'trackDuration',   minWidth: 72,  defaultWidth: 112,  required: false },
   { key: 'format',     i18nKey: 'trackFormat',     minWidth: 60,  defaultWidth: 90,  required: false, defaultHidden: true },
   { key: 'genre',      i18nKey: 'trackGenre',      minWidth: 60,  defaultWidth: 90,  required: false, defaultHidden: true },
   // Every genre the track carries, next to the single-value column above. Off by
