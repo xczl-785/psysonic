@@ -377,6 +377,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("Music");
         std::fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
         let one = root.join("A.wav");
         let two = root.join("B ü.wav");
         wave(&one);
