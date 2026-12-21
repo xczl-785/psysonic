@@ -1,5 +1,6 @@
 //! Source-owned playlists. Membership uses durable track ids and survives a
 //! scanner publish; it must not have a cascading FK to local_track_file.
+use super::directory::{playback_track_row, LocalDirectoryTrack};
 use super::{require_local_key, unix_ms, LibraryStore};
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
@@ -21,7 +22,7 @@ pub struct LocalPlaylist {
 #[derive(Debug, Serialize, specta::Type)]
 pub struct LocalPlaylistDetail {
     pub playlist: LocalPlaylist,
-    pub songs: Vec<serde_json::Value>,
+    pub songs: Vec<LocalDirectoryTrack>,
 }
 
 #[derive(Debug, Deserialize, specta::Type)]
@@ -112,21 +113,13 @@ pub fn detail(store: &LibraryStore, server: &str, id: &str) -> Result<LocalPlayl
         let playlist = one(&tx, server, id)?;
         let songs = {
             let mut stmt = tx.prepare_cached(
-                "SELECT t.raw_json FROM local_playlist_entry e
+                "SELECT t.raw_json, strftime('%Y-%m-%dT%H:%M:%fZ',t.starred_at/1000.0,'unixepoch'),
+                        t.user_rating, t.play_count FROM local_playlist_entry e
                 JOIN local_track_file f ON f.server_id=e.server_id AND f.track_id=e.track_id
                 JOIN track t ON t.server_id=f.server_id AND t.id=f.track_id AND t.deleted=0
                 WHERE e.server_id=?1 AND e.playlist_id=?2 ORDER BY e.position",
             )?;
-            let rows = stmt.query_map(params![server, id], |row| {
-                let text: String = row.get(0)?;
-                serde_json::from_str(&text).map_err(|e| {
-                    rusqlite::Error::FromSqlConversionFailure(
-                        0,
-                        rusqlite::types::Type::Text,
-                        Box::new(e),
-                    )
-                })
-            })?;
+            let rows = stmt.query_map(params![server, id], playback_track_row)?;
             rows.collect::<rusqlite::Result<_>>()?
         };
         tx.commit()?;
