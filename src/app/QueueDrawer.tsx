@@ -30,12 +30,12 @@ export default function QueueDrawer({ open, onClose, label, children }: Props) {
           const items = Array.from(drawer.current?.querySelectorAll<HTMLElement>(focusables) ?? [])
             .filter(item => item.getClientRects().length > 0);
           if (items.length < 2) { event.preventDefault(); return; }
-          if (!event.shiftKey && document.activeElement === items.at(-1)) {
+          if (!event.shiftKey && document.activeElement === items[items.length - 1]) {
             event.preventDefault();
             items[0].focus();
           } else if (event.shiftKey && document.activeElement === items[0]) {
             event.preventDefault();
-            items.at(-1)?.focus();
+            items[items.length - 1]?.focus();
           }
         }
       }}>
