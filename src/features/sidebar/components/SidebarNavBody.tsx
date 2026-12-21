@@ -77,7 +77,7 @@ export default function SidebarNavBody(props: Props) {
   const playlistSortOptions = usePlaylistListSortOptions();
 
   // Now Playing — fixed entry (not hideable). Rendered either pinned at the
-  // very top of the sidebar or after the bottom spacer, per the user setting.
+  // top of the navigation links or after the bottom spacer, per the user setting.
   const nowPlayingLink = (
     <NavLink
       to="/now-playing"
@@ -95,8 +95,11 @@ export default function SidebarNavBody(props: Props) {
 
   return (
     <>
+        {!isCollapsed && !showLibraryPicker && (
+          <h2 className="sidebar-library-heading">{t('sidebar.library')}</h2>
+        )}
         {nowPlayingAtTop && nowPlayingLink}
-        {!isCollapsed && (showLibraryPicker ? (
+        {!isCollapsed && showLibraryPicker && (
           <SidebarLibraryPicker
             groups={libraryGroups}
             libraryDropdownOpen={libraryDropdownOpen}
@@ -105,9 +108,7 @@ export default function SidebarNavBody(props: Props) {
             libraryTriggerRef={libraryTriggerRef}
             onSelectionChange={onLibrarySelectionChange}
           />
-        ) : (
-          <span className="nav-section-label">{t('sidebar.library')}</span>
-        ))}
+        )}
         {visibleLibraryConfigs.map(cfg => {
           const item = ALL_NAV_ITEMS[cfg.id];
           if (!item) return null;

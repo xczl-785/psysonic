@@ -288,6 +288,20 @@
   background: transparent;
 }
 
+.sidebar-library-heading {
+  /* A first-row title, not the small section label used farther down. */
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding-inline: var(--space-3);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
 .nav-section-label {
   font-size: 10px;
   font-weight: 600;

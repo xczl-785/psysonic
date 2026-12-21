@@ -68,12 +68,21 @@ describe('SidebarNavBody library picker gate', () => {
     renderBody({ showLibraryPicker: false });
 
     expect(screen.queryByRole('button', { name: 'Library scope' })).not.toBeInTheDocument();
-    expect(screen.getByText('Library')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Library', level: 2 })).toBeInTheDocument();
   });
 
-  it('hides the picker when the sidebar is collapsed', () => {
+  it('keeps the Library title on the first row while Now Playing remains the first navigation link', () => {
+    renderBody({ showLibraryPicker: false, nowPlayingAtTop: true });
+
+    const heading = screen.getByRole('heading', { name: 'Library' });
+    const link = screen.getByRole('link', { name: 'Now Playing' });
+    expect(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('hides the picker and title when the sidebar is collapsed', () => {
     renderBody({ isCollapsed: true, showLibraryPicker: false });
 
     expect(screen.queryByRole('button', { name: 'Library scope' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Library' })).not.toBeInTheDocument();
   });
 });
