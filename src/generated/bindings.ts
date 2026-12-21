@@ -5,6 +5,7 @@ import { invoke as __TAURI_INVOKE } from "@tauri-apps/api/core";
 /** Commands */
 export const commands = {
 	localLibraryRefresh: (serverKey: string, roots: string[]) => typedError<LocalScanResult, string>(__TAURI_INVOKE("local_library_refresh", { serverKey, roots })),
+	localLibraryWatchSources: (sources: LocalWatchSource[]) => typedError<null, string>(__TAURI_INVOKE("local_library_watch_sources", { sources })),
 	localLibraryLyrics: (serverKey: string, trackId: string) => typedError<string | null, string>(__TAURI_INVOKE("local_library_lyrics", { serverKey, trackId })),
 	localLibraryDirectory: (serverKey: string, rootId: string, relativeDir: string) => typedError<LocalDirectory, string>(__TAURI_INVOKE("local_library_directory", { serverKey, rootId, relativeDir })),
 	localLibraryTrackDirectory: (serverKey: string, trackId: string) => typedError<{
@@ -2002,6 +2003,11 @@ export type LocalTrackDownloadResult = {
 	size: number,
 	layoutFingerprint: string,
 	originalBytesVerified: boolean,
+};
+
+export type LocalWatchSource = {
+	serverKey: string,
+	roots: string[],
 };
 
 export type LogLineDto = {
