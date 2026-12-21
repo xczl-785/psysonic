@@ -111,14 +111,22 @@ pub(super) fn publish(
                  AND (t.artist_id=a.id OR json_extract(t.raw_json,'$.albumArtistId')=a.id))",
             [server_id],
         )?;
-        tx.execute("DELETE FROM album WHERE server_id=?1", [server_id])?;
+        tx.execute(
+            "DELETE FROM album AS a WHERE server_id=?1 AND NOT EXISTS (
+                 SELECT 1 FROM track t WHERE t.server_id=a.server_id AND t.album_id=a.id AND t.deleted=0)",
+            [server_id],
+        )?;
         tx.execute(
             "INSERT INTO album (server_id,id,name,artist,artist_id,song_count,duration_sec,year,
                                 genre,cover_art_id,synced_at)
              SELECT server_id, album_id, MAX(album), MAX(COALESCE(album_artist,artist)),
                     MAX(COALESCE(json_extract(raw_json,'$.albumArtistId'),artist_id)), COUNT(*),
                     SUM(duration_sec), MAX(year), MAX(genre), album_id, MAX(synced_at)
-             FROM track WHERE server_id=?1 AND deleted=0 GROUP BY server_id,album_id",
+             FROM track WHERE server_id=?1 AND deleted=0 GROUP BY server_id,album_id
+             ON CONFLICT(server_id,id) DO UPDATE SET name=excluded.name, artist=excluded.artist,
+                 artist_id=excluded.artist_id, song_count=excluded.song_count, duration_sec=excluded.duration_sec,
+                 year=excluded.year, genre=excluded.genre, cover_art_id=excluded.cover_art_id,
+                 synced_at=excluded.synced_at",
             [server_id],
         )?;
         crate::identity::mark_cluster_keys_dirty(&tx, [server_id])?;

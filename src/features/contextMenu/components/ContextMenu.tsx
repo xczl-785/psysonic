@@ -184,7 +184,8 @@ export default function ContextMenu() {
     ? itemServerIds
     : auth.activeServerId ? [auth.activeServerId] : [];
   const ratingSupports = capabilityServerIds.map(
-    serverId => auth.entityRatingSupportByServer[serverId] ?? 'unknown',
+    serverId => auth.servers?.some(server => server.id === serverId && server.kind === 'local')
+      ? 'full' : auth.entityRatingSupportByServer[serverId] ?? 'unknown',
   );
   const entityRatingSupport = ratingSupports.includes('track_only')
     ? 'track_only'

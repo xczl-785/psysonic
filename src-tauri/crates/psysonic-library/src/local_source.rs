@@ -18,11 +18,13 @@ mod artwork;
 mod directory;
 pub use directory::{LocalDirectory, LocalTrackDirectory, list_directory, track_directory};
 mod ingest;
+mod preferences;
 mod scan;
 #[cfg(test)]
 mod tests;
 
 pub use artwork::{LocalCover, cover};
+pub use preferences::{set_entity_rating, set_entity_starred};
 
 static REFRESH: Mutex<()> = Mutex::new(());
 
@@ -42,7 +44,7 @@ pub struct LocalScanResult {
     pub skipped_count: u32,
 }
 
-fn require_local_key(key: &str) -> Result<(), String> {
+pub(crate) fn require_local_key(key: &str) -> Result<(), String> {
     let valid = key.strip_prefix("local-").is_some_and(|id| {
         id.len() == 36
             && id.bytes().enumerate().all(|(i, c)| {

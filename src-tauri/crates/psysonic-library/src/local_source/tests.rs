@@ -229,3 +229,63 @@ fn folder_index_browses_exact_children_and_retires_removed_paths() {
         1
     );
 }
+
+#[test]
+fn local_ratings_and_favorites_survive_refresh_and_reopen_by_owner() {
+    use lofty::config::WriteOptions;
+    use lofty::tag::{Accessor, Tag, TagExt, TagType};
+    let temp = tempfile::tempdir().unwrap();
+    let music = temp.path().join("Music");
+    fs::create_dir(&music).unwrap();
+    let source = music.join("Piano.wav");
+    fs::write(&source, wav(1)).unwrap();
+    let mut tag = Tag::new(TagType::Id3v2);
+    tag.set_artist("Studio Ensemble".into());
+    tag.set_album("Live Piano".into());
+    tag.save_to_path(&source, WriteOptions::default()).unwrap();
+    let db = temp.path().join("index.sqlite");
+    let store = LibraryStore::open_path_for_test(&db).unwrap();
+    let roots = [music.display().to_string()];
+    refresh(&store, SOURCE, &roots).unwrap();
+    let (id, album, artist): (String, String, String) = store
+        .with_read_conn(|conn| {
+            conn.query_row(
+                "SELECT id,album_id,artist_id FROM track WHERE server_id=?1 AND deleted=0",
+                [SOURCE],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+        })
+        .unwrap();
+    assert!(set_entity_rating(&store, SOURCE, "track", &id, 6).is_err());
+    assert!(set_entity_starred(&store, "https://remote", "track", &id, true).is_err());
+    assert!(
+        set_entity_starred(
+            &store,
+            "local-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "track",
+            &id,
+            true
+        )
+        .is_err()
+    );
+    for (kind, id, rating) in [
+        ("track", &id, 4),
+        ("album", &album, 5),
+        ("artist", &artist, 3),
+    ] {
+        set_entity_starred(&store, SOURCE, kind, id, true).unwrap();
+        set_entity_rating(&store, SOURCE, kind, id, rating).unwrap();
+    }
+    refresh(&store, SOURCE, &roots).unwrap();
+    drop(store);
+    let store = LibraryStore::open_path_for_test(&db).unwrap();
+    let favorites = crate::starred_browse::list_starred(&store, SOURCE).unwrap();
+    assert_eq!(favorites.tracks[0].user_rating, Some(4));
+    assert_eq!(favorites.albums[0].raw_json["userRating"], 5);
+    assert_eq!(favorites.artists[0].raw_json["userRating"], 3);
+    set_entity_starred(&store, SOURCE, "album", &album, false).unwrap();
+    set_entity_rating(&store, SOURCE, "album", &album, 0).unwrap();
+    let favorites = crate::starred_browse::list_starred(&store, SOURCE).unwrap();
+    assert!(favorites.albums.is_empty());
+    assert_eq!(favorites.tracks.len(), 1);
+}

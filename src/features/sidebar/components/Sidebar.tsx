@@ -52,7 +52,7 @@ import {
 } from '@/lib/library/multiServerDebug';
 import { useShareSettingsStore } from '@/features/share';
 
-const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['favorites', 'playlists', 'shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
+const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['playlists', 'shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
 const EMPTY_LIBRARY_IDS: string[] = [];
 
 
@@ -195,7 +195,7 @@ export default function Sidebar({
     () =>
       libraryItemsForReorder.filter(c => {
         if (localSourceActive && LOCAL_UNAVAILABLE_NAV_ITEMS.has(c.id)) return false;
-        if (localSourceActive && c.id === 'folderBrowser') return true;
+        if (localSourceActive && (c.id === 'folderBrowser' || c.id === 'favorites')) return true;
         if (!c.visible) return false;
         if (c.id === 'shared' && !navidromeSharingEnabled) return false;
         if (c.id === 'shared') return true;
