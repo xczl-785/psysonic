@@ -376,7 +376,9 @@ function QueuePanelHostOrSolo({ remoteQueue }: { remoteQueue?: HubQueue }) {
           <QueueToolbar
             activePlaylist={activePlaylist}
             saveState={saveState}
-            toolbarButtons={toolbarButtons}
+            toolbarButtons={servers.find(server => server.id === activeServerId)?.kind === 'local'
+              ? toolbarButtons.filter(button => button.id !== 'share')
+              : toolbarButtons}
             shuffleMode={shuffleMode}
             toggleShuffleMode={toggleShuffleMode}
             handleSave={handleSave}

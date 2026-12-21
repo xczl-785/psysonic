@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckSquare2, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { CheckSquare2, FileUp, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { SubsonicPlaylist } from '@/lib/api/subsonicTypes';
 import {
   defaultSmartFilters, type SmartFilters,
@@ -37,6 +37,8 @@ interface Props {
   setSmartFilters: React.Dispatch<React.SetStateAction<SmartFilters>>;
   setGenreQuery: React.Dispatch<React.SetStateAction<string>>;
   onEditorIntent: () => void;
+  handleLocalImport?: () => Promise<void>;
+  importingLocal?: boolean;
   actionPolicy?: OfflineActionPolicy;
   foldersEnabled?: boolean;
   /** Bucket sizes across the whole list — the filter hides itself when nothing is shared. */
@@ -50,7 +52,7 @@ export default function PlaylistsHeader({
   newName, setNewName, nameInputRef, handleCreate,
   createServerId, setCreateServerId, createServerOptions,
   smartCreateServerOptions, setEditingSmartId, setSmartFilters, setGenreQuery, onEditorIntent,
-  actionPolicy,
+  handleLocalImport, importingLocal, actionPolicy,
   foldersEnabled = true,
   ownershipCounts,
 }: Props) {
@@ -77,6 +79,12 @@ export default function PlaylistsHeader({
             {!creating && (
               <button className="btn btn-primary" onClick={() => { onEditorIntent(); setCreatingSmart(false); setCreating(true); }} aria-label={t('playlists.newPlaylist')} data-tooltip={t('playlists.newPlaylist')}>
                 <Plus size={15} /> <span className="compact-btn-label">{t('playlists.newPlaylist')}</span>
+              </button>
+            )}
+            {!creating && handleLocalImport && (
+              <button className="btn btn-surface" onClick={handleLocalImport} disabled={importingLocal}
+                aria-label={t('playlists.importM3u')} data-tooltip={t('playlists.importM3u')}>
+                <FileUp size={15} /> <span className="compact-btn-label">{t('playlists.importM3u')}</span>
               </button>
             )}
             {!creating && smartCreateServerOptions.length > 0 && (

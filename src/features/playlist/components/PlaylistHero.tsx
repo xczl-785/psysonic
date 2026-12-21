@@ -2,7 +2,7 @@ import React, { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import {
-  Camera, ChevronLeft, Download, FileUp, Globe, HardDriveDownload, ListPlus,
+  Camera, ChevronLeft, Download, FileDown, FileUp, Globe, HardDriveDownload, ListPlus,
   Loader2, Lock, Pencil, Play, RefreshCw, Search, Shuffle, Sparkles, Trash2,
 } from 'lucide-react';
 import type { SubsonicPlaylist, SubsonicSong } from '@/lib/api/subsonicTypes';
@@ -51,6 +51,9 @@ interface Props {
   handlePlayAll: () => void;
   handleShuffleAll: () => void;
   handleEnqueueAll: () => void;
+  localPlaylist?: boolean;
+  exportingLocal?: boolean;
+  handleLocalExport?: () => void;
   handleImportCsv: () => void;
   handleDownload: () => void;
   handleRefreshSmart: () => void;
@@ -77,6 +80,7 @@ export default function PlaylistHero({
   setEditingMeta, setSearchOpen, setSearchQuery, setSearchResults,
   setSelectedSearchIds, setSearchPlPickerOpen,
   handlePlayAll, handleShuffleAll, handleEnqueueAll, handleImportCsv, handleDownload,
+  localPlaylist, handleLocalExport, exportingLocal,
   handleRefreshSmart,
   deleteAlbum, downloadPlaylist,
 }: Props) {
@@ -115,7 +119,7 @@ export default function PlaylistHero({
           </button>
         );
       case 'share':
-        return (
+        return !localPlaylist ? (
           <ShareMethodMenuButton
             request={{
               kind: 'playlist',
@@ -125,7 +129,7 @@ export default function PlaylistHero({
             className="btn btn-ghost"
             label={t('contextMenu.shareLink')}
           />
-        );
+        ) : null;
       case 'refreshSmart':
         return actionPolicy.canEditPlaylist && controls.showRefreshTracks ? (
           <button
@@ -161,7 +165,7 @@ export default function PlaylistHero({
           </button>
         ) : null;
       case 'importCsv':
-        return actionPolicy.canEditPlaylist && controls.canImportCsv ? (
+        return !localPlaylist && actionPolicy.canEditPlaylist && controls.canImportCsv ? (
           <button
             className="btn btn-ghost"
             onClick={handleImportCsv}
@@ -304,7 +308,7 @@ export default function PlaylistHero({
             <div className="album-detail-info">
               <span>{t('playlists.songs', { count: songs.length })}</span>
               {songs.length > 0 && <span>· {totalDurationLabel(songs)}</span>}
-              {playlist.public !== undefined && (
+              {!localPlaylist && playlist.public !== undefined && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                   · {playlist.public
                     ? <><Globe size={11} /> {t('playlists.publicLabel')}</>
@@ -314,6 +318,12 @@ export default function PlaylistHero({
               {saving && <Loader2 size={12} className="spin-slow" style={{ display: 'inline', marginLeft: 4 }} />}
             </div>
             <div className="album-detail-actions compact-action-bar">
+              {localPlaylist && handleLocalExport && (
+                <button className="btn btn-ghost" onClick={handleLocalExport} disabled={exportingLocal}
+                  aria-label={t('playlists.exportM3u')} {...tooltipAttrs(t('playlists.exportM3u'))}>
+                  <FileDown size={16} />
+                </button>
+              )}
               <div className="album-detail-actions-primary">
                 <button
                   className="btn btn-primary"

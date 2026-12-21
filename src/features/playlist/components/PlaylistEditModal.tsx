@@ -10,6 +10,7 @@ import { PlaylistSmartCoverCell } from '@/features/playlist/components/PlaylistC
 
 interface EditModalProps {
   playlist: SubsonicPlaylist;
+  localPlaylist?: boolean;
   customCoverId: string | null;
   coverQuadIds: (CoverArtId | null)[];
   onClose: () => void;
@@ -17,7 +18,7 @@ interface EditModalProps {
 }
 
 export default function PlaylistEditModal({
-  playlist, customCoverId, coverQuadIds, onClose, onSave,
+  playlist, localPlaylist, customCoverId, coverQuadIds, onClose, onSave,
 }: EditModalProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(playlistDisplayName(playlist));
@@ -72,8 +73,8 @@ export default function PlaylistEditModal({
         <h2 className="modal-title" style={{ fontSize: 22 }}>{t('playlists.editMeta')}</h2>
 
         <div className="playlist-edit-body">
-          {/* Left: cover */}
-          <div
+          {/* Left: remote cover controls */}
+          {!localPlaylist && <div
             className="playlist-edit-cover-wrap"
             onClick={() => coverInputRef.current?.click()}
           >
@@ -118,7 +119,7 @@ export default function PlaylistEditModal({
               </div>
             </div>
             <input ref={coverInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFileChange} />
-          </div>
+          </div>}
 
           {/* Right: fields */}
           <div className="playlist-edit-fields">
@@ -139,13 +140,13 @@ export default function PlaylistEditModal({
         </div>
 
         <div className="playlist-edit-footer">
-          <label className="toggle-label" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}>
+          {!localPlaylist && <label className="toggle-label" style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }}>
             <label className="toggle-switch" style={{ marginBottom: 0 }}>
               <input type="checkbox" checked={isPublic} onChange={e => setIsPublic(e.target.checked)} />
               <span className="toggle-track" />
             </label>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('playlists.editPublic')}</span>
-          </label>
+          </label>}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-surface" onClick={onClose}>
               {t('playlists.editCancel')}

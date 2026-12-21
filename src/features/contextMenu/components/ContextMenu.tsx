@@ -235,9 +235,14 @@ export default function ContextMenu() {
   const downloadAlbum = downloadAlbumAction;
 
   const { active: offlineBrowseActive } = useOfflineBrowseContext();
+  const ownerRows = Array.isArray(item) ? item : [item];
+  const sourceOwners = [...new Set(ownerRows.flatMap(row => (
+    row && typeof row === 'object' && 'serverId' in row && typeof row.serverId === 'string' ? [row.serverId] : []
+  )))];
   const offlinePolicy = useOfflineActionPolicy(
     contextMenuSurfaceForType(type),
     offlineBrowseActive,
+    sourceOwners.length === 1 ? sourceOwners[0] : undefined,
   );
 
   if (!contextMenu.isOpen || !contextMenu.item) return null;

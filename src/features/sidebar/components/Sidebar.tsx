@@ -52,7 +52,7 @@ import {
 } from '@/lib/library/multiServerDebug';
 import { useShareSettingsStore } from '@/features/share';
 
-const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['playlists', 'shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
+const LOCAL_UNAVAILABLE_NAV_ITEMS = new Set(['shared', 'mostPlayed', 'radio', 'deviceSync', 'statistics']);
 const EMPTY_LIBRARY_IDS: string[] = [];
 
 

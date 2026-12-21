@@ -19,6 +19,7 @@ mod directory;
 pub use directory::{LocalDirectory, LocalTrackDirectory, list_directory, track_directory};
 mod ingest;
 mod preferences;
+pub mod playlists;
 mod scan;
 #[cfg(test)]
 mod tests;
