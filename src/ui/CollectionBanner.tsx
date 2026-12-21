@@ -1,6 +1,8 @@
 import { AlbumCoverArtImage } from '@/cover/AlbumCoverArtImage';
 import { coverServerScopeForServerId } from '@/cover/serverScope';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
+import { isExplicit } from '@/lib/media/explicitStatus';
+import ExplicitCoverVeil from '@/ui/ExplicitCoverVeil';
 import { totalDurationLabel } from '@/lib/format/playlistDetailHelpers';
 import { Music2, Play } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -23,6 +25,7 @@ export function CollectionBanner({ title, songs, complete, onPlay, accessory }: 
           <AlbumCoverArtImage albumId={cover.albumId} coverArt={cover.coverArt}
             serverScope={coverServerScopeForServerId(cover.serverId)} displayCssPx={172} surface="sparse" alt="" />
         ) : <Music2 size={42} strokeWidth={1.2} />}
+        <ExplicitCoverVeil explicit={isExplicit(cover)} />
       </div>
       <div className="collection-banner-meta">
         <h1 className="album-detail-title">{title}</h1>
