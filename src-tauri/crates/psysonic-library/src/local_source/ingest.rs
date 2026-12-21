@@ -1,6 +1,8 @@
 use super::{LibraryStore, LocalFolder, scan::Scan, unix_ms};
+use crate::browse_projection::{collect_album_scopes_for_track_ids, refresh_album_scopes};
 use rusqlite::params;
 use serde_json::json;
+use std::collections::HashSet;
 
 pub(super) fn publish(
     store: &LibraryStore,
@@ -13,6 +15,13 @@ pub(super) fn publish(
     store.with_conn_mut("local_source.publish", |conn| {
         let tx = conn.transaction()?;
         tx.execute("DELETE FROM local_cover_cache WHERE server_id=?1", [server_id])?;
+        let mut affected_ids = scan.removed.clone();
+        affected_ids.extend(scan.changed.iter().map(|track| track.id.clone()));
+        let mut scopes = collect_album_scopes_for_track_ids(&tx, server_id, &affected_ids)?;
+        scopes.extend(scan.changed.iter().map(|track| (
+            server_id.to_owned(), track.root_id.clone(), track.album_id.clone()
+        )));
+        let albums: HashSet<&str> = scopes.iter().map(|(_,_,album)| album.as_str()).collect();
         // Apply only the original mappings and metadata touched by the scan.
         for id in &scan.removed {
             tx.execute("DELETE FROM local_track_file WHERE server_id=?1 AND track_id=?2", params![server_id, id])?;
@@ -122,26 +131,30 @@ pub(super) fn publish(
                  AND (t.artist_id=a.id OR json_extract(t.raw_json,'$.albumArtistId')=a.id))",
             [server_id],
         )?;
-        tx.execute(
-            "DELETE FROM album AS a WHERE server_id=?1 AND NOT EXISTS (
-                 SELECT 1 FROM track t WHERE t.server_id=a.server_id AND t.album_id=a.id AND t.deleted=0)",
-            [server_id],
-        )?;
-        tx.execute(
+        for album in albums {
+            tx.execute(
+                "DELETE FROM album AS a WHERE server_id=?1 AND id=?2 AND NOT EXISTS (
+                     SELECT 1 FROM track t WHERE t.server_id=a.server_id AND t.album_id=a.id AND t.deleted=0)",
+                params![server_id, album],
+            )?;
+            tx.execute(
             "INSERT INTO album (server_id,id,name,artist,artist_id,song_count,duration_sec,year,
                                 genre,cover_art_id,synced_at)
              SELECT server_id, album_id, MAX(album), MAX(COALESCE(album_artist,artist)),
                     MAX(COALESCE(json_extract(raw_json,'$.albumArtistId'),artist_id)), COUNT(*),
                     SUM(duration_sec), MAX(year), MAX(genre), album_id, MAX(synced_at)
-             FROM track WHERE server_id=?1 AND deleted=0 GROUP BY server_id,album_id
+             FROM track WHERE server_id=?1 AND album_id=?2 AND deleted=0 GROUP BY server_id,album_id
              ON CONFLICT(server_id,id) DO UPDATE SET name=excluded.name, artist=excluded.artist,
                  artist_id=excluded.artist_id, song_count=excluded.song_count, duration_sec=excluded.duration_sec,
                  year=excluded.year, genre=excluded.genre, cover_art_id=excluded.cover_art_id,
                  synced_at=excluded.synced_at",
-            [server_id],
-        )?;
-        crate::identity::mark_cluster_keys_dirty(&tx, [server_id])?;
-        crate::browse_projection::rebuild_server(&tx, server_id)?;
+                params![server_id, album],
+            )?;
+        }
+        if !affected_ids.is_empty() {
+            crate::identity::mark_cluster_keys_dirty(&tx, [server_id])?;
+            refresh_album_scopes(&tx, scopes)?;
+        }
         tx.execute(
             "INSERT INTO sync_state (server_id,library_scope,last_full_sync_at,server_track_count,
                 local_track_count,sync_phase)
