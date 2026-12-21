@@ -274,8 +274,8 @@ export default function PlaylistTracklist({
   const rowVirtualizer = useVirtualizer({
     count: displayedSongs.length,
     getScrollElement: () => document.getElementById(APP_MAIN_SCROLL_VIEWPORT_ID),
-    estimateSize: () => 48,
-    overscan: Math.max(8, Math.ceil(viewportH / 48)),
+    estimateSize: () => 54,
+    overscan: Math.max(8, Math.ceil(viewportH / 54)),
     scrollMargin,
     // Keep a row reached with the arrow keys clear of the sticky header.
     scrollPaddingStart: TRACKLIST_STICKY_HEADER_PX,
@@ -326,8 +326,8 @@ export default function PlaylistTracklist({
   let dropIndicatorY: number | null = null;
   if (isDragging && !isFiltered && !tracksReadOnly && dropTargetIdx) {
     const vi = virtualItems.find(v => v.index === dropTargetIdx.idx);
-    const start = vi ? vi.start : dropTargetIdx.idx * 48 + scrollMargin;
-    const size = vi ? vi.size : 48;
+    const start = vi ? vi.start : dropTargetIdx.idx * 54 + scrollMargin;
+    const size = vi ? vi.size : 54;
     dropIndicatorY = (dropTargetIdx.before ? start : start + size) - scrollMargin;
   }
 
@@ -414,7 +414,7 @@ export default function PlaylistTracklist({
         resetColumns={resetColumns}
         t={t}
       />
-    <div className="tracklist tracklist--model-a" data-preview-loc="playlists" ref={tracklistRef} {...cursor.listProps}>
+    <div className="tracklist tracklist--model-a collection-tracklist" data-preview-loc="playlists" ref={tracklistRef} {...cursor.listProps}>
 
       {/* Bulk action bar */}
       {selectedIds.size > 0 && (

@@ -1,0 +1,44 @@
+import { AlbumCoverArtImage } from '@/cover/AlbumCoverArtImage';
+import { coverServerScopeForServerId } from '@/cover/serverScope';
+import type { SubsonicSong } from '@/lib/api/subsonicTypes';
+import { totalDurationLabel } from '@/lib/format/playlistDetailHelpers';
+import { Music2, Play } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+export function CollectionBanner({ title, songs, complete, onPlay, accessory }: {
+  title: string;
+  songs: SubsonicSong[];
+  complete: boolean;
+  onPlay?: () => void;
+  accessory?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const cover = songs.find(song => song.albumId && song.coverArt);
+  const durationKnown = complete && songs.length > 0 && songs.every(song => (song.duration ?? 0) > 0);
+  return (
+    <header className="collection-banner">
+      <div className="collection-banner-cover" aria-hidden="true">
+        {cover?.albumId && cover.coverArt ? (
+          <AlbumCoverArtImage albumId={cover.albumId} coverArt={cover.coverArt}
+            serverScope={coverServerScopeForServerId(cover.serverId)} displayCssPx={172} surface="sparse" alt="" />
+        ) : <Music2 size={42} strokeWidth={1.2} />}
+      </div>
+      <div className="collection-banner-meta">
+        <h1 className="album-detail-title">{title}</h1>
+        {complete && <div className="collection-banner-stats">
+          <span>{t('tracks.count', { count: songs.length })}</span>
+          {durationKnown && <span>{totalDurationLabel(songs)}</span>}
+        </div>}
+        <div className="collection-banner-actions">
+          {onPlay && songs.length > 0 && (
+            <button type="button" className="btn btn-primary collection-banner-play" onClick={onPlay}>
+              <Play size={16} fill="currentColor" /> {t('albumDetail.playAll')}
+            </button>
+          )}
+          {accessory}
+        </div>
+      </div>
+    </header>
+  );
+}

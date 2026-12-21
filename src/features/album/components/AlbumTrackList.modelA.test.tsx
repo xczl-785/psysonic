@@ -72,7 +72,7 @@ describe('AlbumTrackList — spreadsheet model', () => {
     const { container } = renderList();
     const template = (container.querySelector('.tl-header') as HTMLElement).style.gridTemplateColumns;
     expect(template).not.toMatch(/fr|minmax/);
-    expect(template).toContain('340px');
+    expect(template).toContain('272px');
   });
 });
 
@@ -161,7 +161,7 @@ describe('AlbumTrackList — offline grid', () => {
     const header = container.querySelector('.tl-header') as HTMLElement;
     const cells = header.querySelectorAll('.tl-head-cell');
     expect([...cells].map(c => c.getAttribute('data-tl-col'))).toEqual(['num', 'title', 'rating', 'duration']);
-    expect(header.style.gridTemplateColumns).toBe('60px 340px 120px 92px');
+    expect(header.style.gridTemplateColumns).toBe('60px 272px 120px 92px');
   });
 });
 
@@ -170,7 +170,10 @@ describe('AlbumTrackList — alignment', () => {
     localStorage.clear();
   });
 
-  it('centres the metadata columns in header and rows alike', () => {
+  it('centres enabled advanced metadata columns in header and rows alike', () => {
+    localStorage.setItem('psysonic_tracklist_columns', JSON.stringify({
+      v: 2, visible: ['num', 'title', 'artist', 'duration', 'format', 'genre', 'playCount', 'lastPlayed', 'bpm'],
+    }));
     const { container } = renderList();
     for (const key of ['duration', 'format', 'genre', 'playCount', 'lastPlayed', 'bpm']) {
       expect(container.querySelector(`.tl-head-cell[data-tl-col="${key}"]`)).toHaveClass('tl-cell--center');

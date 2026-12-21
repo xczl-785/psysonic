@@ -249,7 +249,7 @@ export default function PlaylistHero({
           <ChevronLeft size={16} /> {t('playlists.title')}
         </button>
 
-        <div className="album-detail-hero">
+        <div className="album-detail-hero collection-banner">
           {/* Cover — click to open edit modal */}
           {enablePlaylistCoverPhoto && (
             <div
@@ -277,13 +277,13 @@ export default function PlaylistHero({
                   )}
                 </div>
               )}
-              <div className="playlist-hero-cover-overlay">
-                <Camera size={28} />
-              </div>
+              {actionPolicy.canEditPlaylist && (
+                <div className="playlist-hero-cover-overlay"><Camera size={28} /></div>
+              )}
             </div>
           )}
 
-          <div className="album-detail-meta">
+          <div className="album-detail-meta collection-banner-meta">
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h1 className="album-detail-title" style={{ marginBottom: 0, marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -307,7 +307,7 @@ export default function PlaylistHero({
             </>
             <div className="album-detail-info">
               <span>{t('playlists.songs', { count: songs.length })}</span>
-              {songs.length > 0 && <span>· {totalDurationLabel(songs)}</span>}
+              {songs.length > 0 && songs.every(song => (song.duration ?? 0) > 0) && <span>· {totalDurationLabel(songs)}</span>}
               {!localPlaylist && playlist.public !== undefined && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                   · {playlist.public
@@ -326,13 +326,13 @@ export default function PlaylistHero({
               )}
               <div className="album-detail-actions-primary">
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-primary collection-banner-play"
                   disabled={songs.length === 0}
                   onClick={handlePlayAll}
                   aria-label={t('playlists.playTooltip')}
                   data-tooltip={t('playlists.playTooltip')}
                 >
-                  <Play size={15} /> <span className="compact-btn-label">{t('common.play', 'Reproducir')}</span>
+                  <Play size={15} /> <span className="compact-btn-label">{t('albumDetail.playAll')}</span>
                 </button>
                 <ResumeButton
                   kind="playlist"

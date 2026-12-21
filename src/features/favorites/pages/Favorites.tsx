@@ -1,3 +1,5 @@
+import { CollectionBanner } from '@/ui/CollectionBanner';
+import { songToTrack } from '@/lib/media/songToTrack';
 import { queueSongStar, queueSongRating } from '@/features/playback/store/pendingStarSync';
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { gridFor, useTracklistColumns, type ColDef, TRACK_TITLE_COL } from '@/lib/hooks/useTracklistColumns';
@@ -41,16 +43,16 @@ const FAV_NUM_COLUMN: ColDef = { key: 'num', i18nKey: 'trackRowNumber', minWidth
 
 const FAV_COLUMNS: readonly ColDef[] = [
   FAV_NUM_COLUMN,
-  { key: 'title',      i18nKey: 'trackTitle',      ...TRACK_TITLE_COL, required: true },
-  { key: 'artist',     i18nKey: 'trackArtist',     minWidth: 80,  defaultWidth: 180, required: false },
-  { key: 'album',      i18nKey: 'trackAlbum',      minWidth: 80,  defaultWidth: 180, required: false },
-  { key: 'genre',      i18nKey: 'trackGenre',      minWidth: 60,  defaultWidth: 120, required: false },
+  { key: 'title',      i18nKey: 'trackTitle',      ...TRACK_TITLE_COL, defaultWidth: 272, required: true },
+  { key: 'artist',     i18nKey: 'trackArtist',     minWidth: 80,  defaultWidth: 132, required: false },
+  { key: 'album',      i18nKey: 'trackAlbum',      minWidth: 80,  defaultWidth: 132, required: false },
+  { key: 'genre',      i18nKey: 'trackGenre',      minWidth: 60,  defaultWidth: 120, required: false, defaultHidden: true },
   { key: 'rating',     i18nKey: 'trackRating',     minWidth: 80,  defaultWidth: 120, required: false, align: 'center' },
   { key: 'duration',   i18nKey: 'trackDuration',   minWidth: 72,  defaultWidth: 92,  required: false },
-  { key: 'format',     i18nKey: 'trackFormat',     minWidth: 60,  defaultWidth: 80,  required: false },
-  { key: 'playCount',  i18nKey: 'trackPlayCount', minWidth: 60,  defaultWidth: 80,  required: false },
-  { key: 'lastPlayed', i18nKey: 'trackLastPlayed', minWidth: 90,  defaultWidth: 130, required: false },
-  { key: 'bpm',        i18nKey: 'trackBpm',        minWidth: 50,  defaultWidth: 70,  required: false },
+  { key: 'format',     i18nKey: 'trackFormat',     minWidth: 60,  defaultWidth: 80,  required: false, defaultHidden: true },
+  { key: 'playCount',  i18nKey: 'trackPlayCount', minWidth: 60,  defaultWidth: 80,  required: false, defaultHidden: true },
+  { key: 'lastPlayed', i18nKey: 'trackLastPlayed', minWidth: 90,  defaultWidth: 130, required: false, defaultHidden: true },
+  { key: 'bpm',        i18nKey: 'trackBpm',        minWidth: 50,  defaultWidth: 70,  required: false, defaultHidden: true },
   { key: 'remove',     i18nKey: null, nameKey: 'favorites.removeSong', minWidth: 36,  defaultWidth: 36,  required: true, align: 'center' },
 ];
 
@@ -281,6 +283,7 @@ export default function Favorites() {
     .filter(s => s.visible)
     .map(s => s.id)
     .filter(sectionHasData);
+  const bannerPlay = !favoritesSearchActive && !hasSongFilters && !inSelectMode && renderableSectionIds.includes('songs');
   type SearchSectionSummary = {
     id: CollapsibleFavoritesSectionId;
     label: string;
@@ -348,6 +351,7 @@ export default function Favorites() {
         <section key="songs" className="album-row-section">
           <FavoritesSongsSectionHeader
             visibleSongs={visibleSongs}
+            hidePlayAll={bannerPlay}
             songs={songs}
             titleCount={favoritesSearchActive ? visibleSongs.length : undefined}
             selectedArtist={selectedArtist}
@@ -408,7 +412,7 @@ export default function Favorites() {
   };
 
   return (
-    <div className="content-body animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '3rem' }}>
+    <div className="content-body animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       {favoritesBrowseDiagnosticsEnabled && (
         <div className="mainstage-diagnostic-copy-all">
           <button
@@ -420,10 +424,16 @@ export default function Favorites() {
           </button>
         </div>
       )}
-      <div className="playlists-header" style={{ marginBottom: '-1.5rem' }}>
-        <h1 className="page-title" style={{ marginBottom: 0 }}>{t('favorites.title')}</h1>
-        <FavoritesOfflineHeader />
-      </div>
+      <CollectionBanner
+        title={t('favorites.title')}
+        songs={visibleSongs}
+        complete={!favoritesSearchActive && !hasSongFilters}
+        onPlay={bannerPlay ? () => {
+          const tracks = visibleSongs.map(songToTrack);
+          if (tracks[0]) void playTrack(tracks[0], tracks);
+        } : undefined}
+        accessory={<FavoritesOfflineHeader />}
+      />
 
       {!hasAnyFavorites ? (
         <div className="empty-state">{t('favorites.empty')}</div>

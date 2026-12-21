@@ -1,0 +1,95 @@
+/* Shared visual hierarchy for Songs, Favorites, Albums and Playlists. */
+.collection-banner,
+.album-detail-hero.collection-banner {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1rem, 2.2vw, 1.5rem);
+  min-width: 0;
+}
+
+.collection-banner-meta,
+.album-detail-meta.collection-banner-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+}
+
+.collection-banner .album-detail-title {
+  margin: 0 0 .35rem;
+  font-size: clamp(1.55rem, 2.6vw, 2.1rem);
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.collection-banner-cover,
+.collection-banner .album-detail-cover,
+.collection-banner .album-detail-cover-btn,
+.collection-banner .playlist-hero-cover {
+  width: clamp(96px, 14vw, 172px);
+  height: clamp(96px, 14vw, 172px);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: var(--radius-md, 12px);
+}
+
+.collection-banner-cover {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg-card);
+  color: var(--accent);
+}
+
+.collection-banner-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.collection-banner .album-detail-cover-btn {
+  flex: none;
+}
+
+.collection-banner-stats,
+.collection-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+.collection-banner-stats {
+  color: var(--text-muted);
+  font-size: .86rem;
+}
+
+.collection-banner-stats span + span::before {
+  content: "·";
+  margin-inline-end: .6rem;
+}
+
+.collection-banner-actions:not(:empty) {
+  margin-top: .7rem;
+}
+
+.collection-banner .collection-banner-play {
+  min-height: 36px;
+  padding-inline: .9rem;
+}
+
+.collection-tracklist .tl-viewport .track-row,
+.collection-tracklist .tl-viewport .song-list-row {
+  min-height: 54px;
+}
+
+.collection-tracklist .tl-viewport .tracklist-header {
+  font-size: .79rem;
+  color: var(--text-secondary);
+}
+
+.collection-tracklist .tl-viewport .track-row:not(.active):hover,
+.collection-tracklist .tl-viewport .song-list-row:not(.is-current):hover {
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-card));
+}

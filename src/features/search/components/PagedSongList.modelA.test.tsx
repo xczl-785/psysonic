@@ -36,7 +36,7 @@ describe('PagedSongList — spreadsheet model', () => {
 
   it('lays every row cell out like its header cell', () => {
     const { container } = renderList();
-    expect(headKeys(container)).toEqual(['actions', 'title', 'artist', 'album', 'genre', 'duration']);
+    expect(headKeys(container)).toEqual(['actions', 'title', 'artist', 'album', 'duration']);
     const row = container.querySelector('.tl-body .song-list-row')!;
     expect([...row.children].map(c => c.getAttribute('data-tl-col'))).toEqual(headKeys(container));
   });

@@ -214,7 +214,7 @@ describe('Favorites page layout', () => {
     act(() => useAuthStore.setState({ showStarRatings: true }));
 
     expect(lastTracklistCols()).toEqual(['title', 'rating', 'remove']);
-    expect(mocks.tracklistGrids[mocks.tracklistGrids.length - 1]).toEqual({ template: '340px 120px 36px', width: 496 });
+    expect(mocks.tracklistGrids[mocks.tracklistGrids.length - 1]).toEqual({ template: '272px 120px 36px', width: 428 });
   });
 
   it('filters every section and auto-collapses non-track rows', () => {

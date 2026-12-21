@@ -232,7 +232,7 @@ export default function AlbumTrackList({
       />
 
     <div
-        className="tracklist tracklist--model-a"
+        className="tracklist tracklist--model-a collection-tracklist"
         ref={tracklistRef}
         data-preview-loc="albums"
         {...cursor.listProps}

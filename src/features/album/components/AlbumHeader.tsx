@@ -316,7 +316,7 @@ export default function AlbumHeader({
           <button className="btn btn-ghost album-detail-back" onClick={goBack}>
             <ChevronLeft size={16} /> {t('albumDetail.back')}
           </button>
-          <div className="album-detail-hero">
+          <div className="album-detail-hero collection-banner">
             {coverRef ? (
               <button
                 className="album-detail-cover-btn"
@@ -337,7 +337,7 @@ export default function AlbumHeader({
             ) : (
               <div className="album-detail-cover album-cover-placeholder">♪</div>
             )}
-            <div className="album-detail-meta">
+            <div className="album-detail-meta collection-banner-meta">
               {isNewAlbum && (
                 <span className="badge album-detail-badge">{t('common.new', 'New')}</span>
               )}
@@ -391,7 +391,7 @@ export default function AlbumHeader({
               <div className="album-detail-info">
                 {yearLabel && <span>{yearLabel}</span>}
                 <span>· {t('albumDetail.tracksCount', { n: songs.length })}</span>
-                <span>· {formatLongDuration(totalDuration)}</span>
+                {songs.length > 0 && songs.every(song => (song.duration ?? 0) > 0) && <span>· {formatLongDuration(totalDuration)}</span>}
                 {formatLabel && <span>· {formatLabel}</span>}
                 {recordLabels.map((label, i) => (
                   <Fragment key={label}>

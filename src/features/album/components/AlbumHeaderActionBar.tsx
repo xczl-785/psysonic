@@ -156,12 +156,12 @@ export default function AlbumHeaderActionBar({
     <div className="album-detail-actions compact-action-bar">
       <div className="album-detail-actions-primary">
         <button
-          className="btn btn-primary"
+          className="btn btn-primary collection-banner-play"
           id="album-play-all-btn"
           onClick={onPlayAll}
           {...tooltipAttrs(t('albumDetail.playTooltip'))}
         >
-          <Play size={15} /> <span className="compact-btn-label">{t('common.play', 'Reproducir')}</span>
+          <Play size={15} /> <span className="compact-btn-label">{t('albumDetail.playAll')}</span>
         </button>
         <ResumeButton kind="album" id={albumId} serverId={serverId} />
         {buttons.map(btn => {

@@ -201,6 +201,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
   const [songs, setSongs] = useState<SubsonicSong[]>(() => validInitialRestore?.songs ?? []);
   const [offset, setOffset] = useState(() => validInitialRestore?.offset ?? 0);
   const [loading, setLoading] = useState(false);
+  const [pagingFailed, setPagingFailed] = useState(false);
   const [hasMore, setHasMore] = useState(() => validInitialRestore?.hasMore ?? true);
   const [browseCursor, setBrowseCursor] = useState<string | null>(
     () => validInitialRestore?.browseCursor ?? null,
@@ -453,6 +454,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
   const loadMore = useCallback(async () => {
     if (!enabled || loading || !hasMore) return;
     setLoading(true);
+    setPagingFailed(false);
     const seq = ++requestSeqRef.current;
     const isStale = () => seq !== requestSeqRef.current;
     emitTrackBrowseDebug('load_more_start', {
@@ -494,7 +496,9 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
         });
       }
     } catch {
+      if (isStale()) return;
       emitTrackBrowseDebug('load_more_error', { queryActive: debouncedQuery !== '' });
+      setPagingFailed(true);
       setHasMore(false);
     } finally {
       if (!isStale()) setLoading(false);
@@ -511,6 +515,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
     hasMore,
     browseUnsupported,
     hasSearched,
+    complete: hasSearched && !hasMore && !loading && !browseUnsupported && !pagingFailed,
     // React Compiler refs rule: ref read imperatively outside reactive rendering; not used to compute the render output.
     // eslint-disable-next-line react-hooks/refs
     localSearchMode: localSearchModeRef.current,

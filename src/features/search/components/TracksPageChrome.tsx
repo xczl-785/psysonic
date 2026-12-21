@@ -29,11 +29,13 @@ const TRACKS_SONG_RAIL_INITIAL_ARTWORK_BUDGET = 14;
 export default function TracksPageChrome({
   onLayoutReady,
   hideDiscoveryChrome = false,
+  hidePageTitle = false,
 }: {
   /** Fires once when hero + rails finish their initial load (or fail). */
   onLayoutReady?: () => void;
   /** When true, skip hero and song rails (active scoped search). */
   hideDiscoveryChrome?: boolean;
+  hidePageTitle?: boolean;
 }) {
   const perfFlags = usePerfProbeFlags();
   const { t } = useTranslation();
@@ -119,7 +121,7 @@ export default function TracksPageChrome({
 
   return (
     <>
-      {!perfFlags.disableMainstageStickyHeader && (
+      {!hidePageTitle && !perfFlags.disableMainstageStickyHeader && (
         <header className="tracks-header">
           <div className="tracks-header-text">
             <h1 className="page-title">{t('tracks.title')}</h1>

@@ -1,3 +1,5 @@
+import { CollectionBanner } from '@/ui/CollectionBanner';
+import { songToTrack } from '@/lib/media/songToTrack';
 import { getGenresForServer } from '@/lib/api/subsonicGenres';
 import type { SubsonicGenre } from '@/lib/api/subsonicTypes';
 import type { ResultType, SearchOpts, Results } from '@/features/search/searchBrowseTypes';
@@ -720,7 +722,19 @@ export default function SearchBrowsePage() {
               </button>
             </div>
           )}
+          {!tracksSearchActive && !perfFlags.disableMainstageHero && (
+            <CollectionBanner
+              title={t('tracks.title')}
+              songs={songBrowse.songs}
+              complete={songBrowse.complete}
+              onPlay={songBrowse.complete ? () => {
+                const tracks = songBrowse.songs.map(songToTrack);
+                if (tracks[0]) void usePlayerStore.getState().playTrack(tracks[0], tracks);
+              } : undefined}
+            />
+          )}
           <TracksPageChrome
+            hidePageTitle={!tracksSearchActive && !perfFlags.disableMainstageHero}
             hideDiscoveryChrome={tracksDiscoveryHidden}
             onLayoutReady={
               isLeaveRestorePending && showTracksChrome ? handleTracksChromeLayoutReady : undefined

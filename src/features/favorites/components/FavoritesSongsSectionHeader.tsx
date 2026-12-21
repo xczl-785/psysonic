@@ -14,6 +14,7 @@ import { useAuthStore } from '@/store/authStore';
 
 interface Props {
   visibleSongs: SubsonicSong[];
+  hidePlayAll?: boolean;
   songs: SubsonicSong[];
   titleCount?: number;
   selectedArtist: string | null;
@@ -42,7 +43,7 @@ interface Props {
 }
 
 export default function FavoritesSongsSectionHeader({
-  visibleSongs, songs, titleCount, selectedArtist, selectedArtistName, setSelectedArtist,
+  visibleSongs, hidePlayAll = false, songs, titleCount, selectedArtist, selectedArtistName, setSelectedArtist,
   selectedGenres, setSelectedGenres, yearRange, setYearRange,
   showFilters, setShowFilters, setSortKey, setSortClickCount,
   playTrack, enqueue, starredOverrides, minYear, currentYear,
@@ -85,7 +86,7 @@ export default function FavoritesSongsSectionHeader({
 
       {/* Action Buttons */}
       <div className="favorites-songs-toolbar compact-action-bar" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <button
+        {!hidePlayAll && <button
           className="btn btn-primary"
           disabled={targetSongs.length === 0}
           aria-label={inSelectMode ? t('favorites.playSelected') : t('favorites.playAll')}
@@ -98,7 +99,7 @@ export default function FavoritesSongsSectionHeader({
         >
           <Play size={15} />
           <span className="compact-btn-label">{inSelectMode ? t('favorites.playSelected') : t('favorites.playAll')}</span>
-        </button>
+        </button>}
         <button
           className="btn btn-surface"
           disabled={targetSongs.length === 0}

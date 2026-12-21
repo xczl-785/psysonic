@@ -214,8 +214,8 @@ export default function FavoritesSongsTracklist({
   const rowVirtualizer = useVirtualizer({
     count: visibleSongs.length,
     getScrollElement: () => document.getElementById(APP_MAIN_SCROLL_VIEWPORT_ID),
-    estimateSize: () => 48,
-    overscan: Math.max(8, Math.ceil(viewportH / 48)),
+    estimateSize: () => 54,
+    overscan: Math.max(8, Math.ceil(viewportH / 54)),
     scrollMargin,
     // Keep a row reached with the arrow keys clear of the sticky header.
     scrollPaddingStart: TRACKLIST_STICKY_HEADER_PX,
@@ -305,7 +305,7 @@ export default function FavoritesSongsTracklist({
         resetColumns={resetColumns}
         t={t}
       />
-    <div className="tracklist tracklist--model-a" data-preview-loc="favorites" style={{ padding: 0 }} ref={tracklistRef} {...cursor.listProps} onClick={e => {
+    <div className="tracklist tracklist--model-a collection-tracklist" data-preview-loc="favorites" style={{ padding: 0 }} ref={tracklistRef} {...cursor.listProps} onClick={e => {
       if (inSelectMode && e.target === e.currentTarget) useSelectionStore.getState().clearAll();
     }}>
 

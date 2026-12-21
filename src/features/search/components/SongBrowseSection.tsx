@@ -30,7 +30,7 @@ export default function SongBrowseSection({
     !loading && songs.length === 0 && !searchActive && (browseUnsupported || !hasMore);
 
   return (
-    <section className="virtual-song-list-section">
+    <section className="virtual-song-list-section collection-tracklist">
       {title && !searchActive && (
         <h2 className="section-title virtual-song-list-title">{title}</h2>
       )}
