@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => ({
   visibleSongTitles: [] as string[][],
 }));
 
+// Layout tests do not exercise the native cover-art cache adapter.
+vi.mock('@/cover/AlbumCoverArtImage', () => ({ AlbumCoverArtImage: () => null }));
+
 vi.mock('@/features/favorites/hooks/useFavoritesData', () => ({
   useFavoritesData: () => ({
     ...mocks.data,

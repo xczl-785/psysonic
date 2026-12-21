@@ -259,8 +259,10 @@ describe('useSongBrowseList scoped browse', () => {
     const { result } = renderHook(() => useSongBrowseList({ enabled: true, searchQuery: '' }));
 
     await waitFor(() => expect(result.current.songs.map(song => song.id)).toEqual(['one']));
+    expect(result.current.complete).toBe(false);
     void result.current.loadMore();
     await waitFor(() => expect(result.current.songs.map(song => song.id)).toEqual(['one', 'two']));
+    expect(result.current.complete).toBe(true);
     expect(runLocalSongScopeBrowse).toHaveBeenNthCalledWith(
       1,
       'srv-1',

@@ -250,6 +250,8 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
         localSearchModeRef.current = true;
         if (q === '') {
           const page = await fetchOfflineLocalBrowsableSongPage(serverId, pageOffset, PAGE_SIZE);
+          if (isStale()) return [];
+          browsePageMetaRef.current = { hasMore: page?.hasMore ?? false, local: true };
           return page?.songs ?? [];
         }
         return (await searchOfflineLocalBrowsableSongs(serverId, q, pageOffset, PAGE_SIZE)) ?? [];
@@ -432,6 +434,7 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
         } else {
           setHasMore(page.length === PAGE_SIZE);
         }
+        setPagingFailed(false);
         setHasSearched(true);
         emitTrackBrowseDebug('load_effect_done', {
           queryActive: debouncedQuery !== '',
@@ -515,7 +518,9 @@ export function useSongBrowseList({ enabled, searchQuery, initialRestore }: UseS
     hasMore,
     browseUnsupported,
     hasSearched,
-    complete: hasSearched && !hasMore && !loading && !browseUnsupported && !pagingFailed,
+    complete: hasSearched && !hasMore && !loading && !browseUnsupported && !pagingFailed
+      && resultProvenance.browseScopeFingerprint === browseScope.fingerprint
+      && resultProvenance.librarySyncRevision === librarySyncRevision,
     // React Compiler refs rule: ref read imperatively outside reactive rendering; not used to compute the render output.
     // eslint-disable-next-line react-hooks/refs
     localSearchMode: localSearchModeRef.current,
