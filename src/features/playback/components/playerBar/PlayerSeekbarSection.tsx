@@ -62,13 +62,15 @@ export function PlayerSeekbarSection({
               ? <div className="radio-progress-bar" aria-hidden />
               : <WaveformSeek trackId={trackId} />}
           </div>
-          <span
+          <button
+            type="button"
             className="player-time player-time-toggle"
             onClick={() => {
               const newVal = !localShowRemaining;
               setLocalShowRemaining(newVal);
               useThemeStore.getState().setShowRemainingTime(newVal);
             }}
+            aria-label={localShowRemaining ? t('player.showDuration') : t('player.showRemainingTime')}
             data-tooltip={localShowRemaining ? t('player.showDuration') : t('player.showRemainingTime')}
           >
             <ToggleClock
@@ -78,7 +80,7 @@ export function PlayerSeekbarSection({
               remaining={localShowRemaining}
             />
             <ArrowLeftRight className="player-time-toggle__icon" size={10} aria-hidden />
-          </span>
+          </button>
         </>
       )}
     </div>

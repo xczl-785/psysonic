@@ -39,3 +39,21 @@
   display: none;
 }
 
+
+.app-shell[data-mobile] .player-bar:not(.floating) {
+  display: flex;
+  justify-content: space-between;
+}
+
+.app-shell[data-mobile] .player-bar:not(.floating) .player-buttons {
+  display: flex;
+}
+
+.app-shell[data-mobile] .player-bar .player-utility,
+.app-shell[data-mobile] .player-bar .player-lyrics-btn {
+  display: none;
+}
+
+.app-shell[data-mobile] .player-bar:not(.floating) .player-stop-btn {
+  position: static;
+}

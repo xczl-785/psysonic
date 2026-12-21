@@ -3,7 +3,7 @@ import { TRANSIENT_UI_CLOSE_EVENT } from '@/lib/dom/transientUi';
 
 /** Wires the utility-overflow Ellipsis button + its portaled menu:
  *  - watches the player-bar width via ResizeObserver and flips `utilityOverflow`
- *    when it crosses the threshold (980 px floating / 1140 px docked)
+ *    when it crosses the space needed for inline volume and EQ controls
  *  - owns the menu open state and the 'full' vs. 'volume' display mode
  *  - closes the menu on outside click or Escape
  *  - re-positions the menu (fixed, above the trigger) on resize/scroll
@@ -25,7 +25,7 @@ export function useUtilityOverflowMenu(
   useEffect(() => {
     const updateOverflow = () => {
       const width = playerBarRef.current?.clientWidth ?? window.innerWidth;
-      const threshold = floatingPlayerBar ? 980 : 1140;
+      const threshold = floatingPlayerBar ? 980 : 900;
       setUtilityOverflow(width < threshold);
     };
 
@@ -54,16 +54,6 @@ export function useUtilityOverflowMenu(
     window.addEventListener(TRANSIENT_UI_CLOSE_EVENT, closeTransientUi);
     return () => window.removeEventListener(TRANSIENT_UI_CLOSE_EVENT, closeTransientUi);
   }, []);
-
-  useEffect(() => {
-    // React Compiler set-state-in-effect rule: state set from a DOM/layout measurement.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!utilityOverflow) setUtilityMenuOpen(false);
-    if (!utilityOverflow && volumeWheelMenuTimerRef.current != null) {
-      window.clearTimeout(volumeWheelMenuTimerRef.current);
-      volumeWheelMenuTimerRef.current = null;
-    }
-  }, [utilityOverflow]);
 
   useEffect(() => {
     if (!utilityMenuOpen) return;

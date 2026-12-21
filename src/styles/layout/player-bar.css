@@ -699,3 +699,106 @@ html[data-platform="windows"] .player-bar.floating {
   width: 100%;
   min-width: 0;
 }
+
+/* Classic desktop bar: symmetric flanks keep the transport centered even
+   when a title is long or a connected playback device adds a control. */
+.player-bar:not(.floating) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 1.6fr) minmax(0, 1fr);
+  gap: clamp(8px, 1.5vw, 20px);
+}
+
+.player-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.player-bar:not(.floating) .player-center .player-waveform-section {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: 0;
+  gap: 8px;
+}
+
+.player-bar:not(.floating) .player-btn-primary {
+  width: 36px;
+  height: 36px;
+}
+
+.player-bar:not(.floating) .player-album-art,
+.player-bar:not(.floating) .player-album-art-placeholder {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.player-bar:not(.floating) .player-album-art-wrap:is(button) {
+  padding: 0;
+  border: 0;
+}
+
+.player-album-art-wrap.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.player-bar:not(.floating) .player-buttons {
+  display: grid;
+  grid-template-columns: 28px 36px 36px 36px 28px;
+  position: relative;
+  gap: clamp(2px, .6vw, 9px);
+  width: max-content;
+}
+
+.player-bar:not(.floating) .player-buttons > * { justify-self: center; }
+.player-bar:not(.floating) .player-stop-btn {
+  position: absolute;
+  inset-inline-end: calc(100% + 3px);
+  align-self: center;
+}
+.player-mode-popover .player-overflow-menu-btn { flex: none; }
+.player-mode-btn.active { color: var(--accent); }
+
+.player-lyrics-btn {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.player-lyrics-btn.active,
+.player-queue-btn.active {
+  color: var(--accent);
+}
+
+.player-lyrics-btn:disabled {
+  opacity: .35;
+}
+
+.player-utility {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: clamp(2px, .5vw, 8px);
+  min-width: 0;
+}
+
+.player-utility .player-volume-section {
+  width: clamp(72px, 9vw, 132px);
+  min-width: 0;
+}
+
+.player-bar.floating .player-center { flex: 1; min-width: 250px; }
+.player-bar.floating .player-center .player-waveform-section { width: 100%; margin-inline: 0; }
+.player-bar.floating .player-buttons { gap: 8px; }
+
+/* Keep the seek surface reachable while condensing its visual waveform. */
+.player-bar:not(.floating) .player-center .waveform-seek-container {
+  padding-block: 4px;
+}
+.player-bar:not(.floating) .player-center .waveform-seek-container > canvas {
+  height: 12px !important;
+}

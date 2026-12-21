@@ -28,12 +28,12 @@ describe('playerBarLayoutStore', () => {
     usePlayerBarLayoutStore.getState().reset();
   });
 
-  it('starts with every item visible in declared order', () => {
+  it('starts with all but optional Stop visible in declared order', () => {
     const items = usePlayerBarLayoutStore.getState().items;
     expect(ids(items)).toEqual([
       'stop', 'shuffle', 'starRating', 'favorite', 'lastfmLove', 'playbackRate', 'equalizer', 'miniPlayer',
     ]);
-    expect(items.every(i => i.visible)).toBe(true);
+    expect(items.filter(i => !i.visible).map(i => i.id)).toEqual(['stop']);
     expect(usePlayerBarLayoutStore.getState().trackInfoMode).toBe(DEFAULT_PLAYER_BAR_TRACK_INFO_MODE);
   });
 
@@ -50,7 +50,9 @@ describe('playerBarLayoutStore', () => {
     usePlayerBarLayoutStore.getState().toggleItem('equalizer');
     const items = usePlayerBarLayoutStore.getState().items;
     expect(items.find(i => i.id === 'equalizer')?.visible).toBe(false);
-    expect(items.filter(i => i.id !== 'equalizer').every(i => i.visible)).toBe(true);
+    expect(items.filter(i => i.id !== 'equalizer')).toEqual(
+      DEFAULT_PLAYER_BAR_LAYOUT_ITEMS.filter(i => i.id !== 'equalizer'),
+    );
   });
 
   it('reset restores items and the track-info mode together', () => {
@@ -66,7 +68,7 @@ describe('playerBarLayoutStore', () => {
 
   describe('rehydrate', () => {
     it('adds items the stored layout predates, without losing the stored choices', () => {
-      // A layout persisted before 'stop' existed: it must come back, visible.
+      // A layout persisted before 'stop' existed inherits the optional default.
       const state = rehydrate({
         items: [
           { id: 'starRating', visible: true },
@@ -74,8 +76,12 @@ describe('playerBarLayoutStore', () => {
         ],
       });
       expect(ids(state.items)).toContain('stop');
-      expect(state.items.find(i => i.id === 'stop')?.visible).toBe(true);
+      expect(state.items.find(i => i.id === 'stop')?.visible).toBe(false);
       expect(state.items.find(i => i.id === 'equalizer')?.visible).toBe(false);
+    });
+
+    it('keeps Stop visible for existing users who enabled it', () => {
+      expect(rehydrate({ items: [{ id: 'stop', visible: true }] }).items[0]?.visible).toBe(true);
     });
 
     it('keeps the stored order rather than forcing the default one', () => {

@@ -4,10 +4,8 @@ import { resolvePlaybackTrackCoverArtId } from '@/cover/resolveCoverArtId';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  SlidersVertical, X,
-  PictureInPicture2, Ellipsis,
+  Ellipsis, ListMusic, SlidersVertical, X,
 } from 'lucide-react';
-import { openMiniPlayer } from '@/lib/api/miniPlayer';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuthStore } from '@/store/authStore';
@@ -28,10 +26,8 @@ import { resolveTrackArtistRefs } from '@/features/playback/utils/playback/track
 import { PlayerTrackInfo } from '@/features/playback/components/playerBar/PlayerTrackInfo';
 import { PlayerTransportControls } from '@/features/playback/components/playerBar/PlayerTransportControls';
 import { PlayerSeekbarSection } from '@/features/playback/components/playerBar/PlayerSeekbarSection';
-import { PlayerPlaybackRate } from '@/features/playback/components/playerBar/PlayerPlaybackRate';
 import { PlayerVolume } from '@/features/playback/components/playerBar/PlayerVolume';
 import { PlayerOverflowMenu } from '@/features/playback/components/playerBar/PlayerOverflowMenu';
-import { ScrobbleActionButton } from '@/features/playback/components/playerBar/ScrobbleStatus';
 import { useFloatingPlayerBar } from '@/features/playback/hooks/useFloatingPlayerBar';
 import { useUtilityOverflowMenu } from '@/features/playback/hooks/useUtilityOverflowMenu';
 import { HubDevicePicker, HubPlayingOnStrip, hubRemoteVolumeFixed, useHubRemote } from '@/features/hub';
@@ -44,8 +40,13 @@ import {
   prepareTransientUiOpen,
 } from '@/lib/dom/transientUi';
 
-export default function PlayerBar() {
-  const { t } = useTranslation();
+interface PlayerBarProps {
+  onToggleQueue?: () => void;
+  queueOpen?: boolean;
+}
+
+export default function PlayerBar({ onToggleQueue, queueOpen }: PlayerBarProps = {}) {
+  const { t, i18n } = useTranslation();
   const navigatePlaybackLibrary = usePlaybackLibraryNavigate();
   const layoutItems = usePlayerBarLayoutStore(s => s.items);
   const isLayoutVisible = (id: PlayerBarLayoutItemId) =>
@@ -62,7 +63,7 @@ export default function PlayerBar() {
     networkLoved, toggleNetworkLove,
     starredOverrides,
     userRatingOverrides,
-    openContextMenu,
+    openContextMenu, isQueueVisible, toggleQueue, isFullscreenOpen,
   } = usePlayerStore(useShallow(s => ({
     currentTrack: s.currentTrack,
     currentRadio: s.currentRadio,
@@ -78,6 +79,7 @@ export default function PlayerBar() {
     toggleShuffleMode: s.toggleShuffleMode,
     shuffleMode: s.shuffleMode,
     toggleFullscreen: s.toggleFullscreen,
+    isFullscreenOpen: s.isFullscreenOpen,
     networkLoved: s.networkLoved,
     toggleNetworkLove: s.toggleNetworkLove,
     isQueueVisible: s.isQueueVisible,
@@ -239,90 +241,57 @@ export default function PlayerBar() {
         t={t}
       />
 
-      <PlayerTransportControls
-        isPlaying={isPlaying}
-        isRadio={isRadio}
-        isPreviewing={isPreviewing}
-        stop={stop}
-        previous={previous}
-        next={next}
-        toggleRepeat={toggleRepeat}
-        repeatMode={repeatMode}
-        toggleShuffleMode={toggleShuffleMode}
-        shuffleMode={shuffleMode}
-        playPauseBind={playPauseBind}
-        scheduleRemaining={scheduleRemaining}
-        transportAnchorRef={transportAnchorRef}
-        playSlotRef={playSlotRef}
-        t={t}
-      />
+      <div className="player-center">
+        <PlayerTransportControls
+          isPlaying={isPlaying}
+          isRadio={isRadio}
+          isPreviewing={isPreviewing}
+          stop={stop}
+          previous={previous}
+          next={next}
+          toggleRepeat={toggleRepeat}
+          repeatMode={repeatMode}
+          toggleShuffleMode={toggleShuffleMode}
+          shuffleMode={shuffleMode}
+          playPauseBind={playPauseBind}
+          scheduleRemaining={scheduleRemaining}
+          transportAnchorRef={transportAnchorRef}
+          playSlotRef={playSlotRef}
+          lyricsAction={{
+            disabled: isRadio || showPreviewMeta || !currentTrack,
+            active: isFullscreenOpen,
+            onClick: toggleFullscreen,
+            glyph: i18n.resolvedLanguage?.startsWith('zh') ? '词' : undefined,
+          }}
+          t={t}
+        />
 
-      <PlayerSeekbarSection
-        isRadio={isRadio}
-        radioMeta={radioMeta}
-        trackId={currentTrack?.id}
-        duration={duration}
-        localShowRemaining={localShowRemaining}
-        setLocalShowRemaining={setLocalShowRemaining}
-        disableWaveformCanvas={perfFlags.disableWaveformCanvas}
-        t={t}
-      />
+        <PlayerSeekbarSection
+          isRadio={isRadio}
+          radioMeta={radioMeta}
+          trackId={currentTrack?.id}
+          duration={duration}
+          localShowRemaining={localShowRemaining}
+          setLocalShowRemaining={setLocalShowRemaining}
+          disableWaveformCanvas={perfFlags.disableWaveformCanvas}
+          t={t}
+        />
 
-      {utilityOverflow ? (
-        <div className="player-overflow-wrap">
+      </div>
+      <div className="player-utility">
+        {isLayoutVisible('equalizer') && !utilityOverflow && (
           <button
-            ref={utilityBtnRef}
-            className={`player-btn player-btn-sm${utilityMenuOpen ? ' active' : ''}`}
-            onClick={() => {
-              if (!utilityMenuOpen) prepareTransientUiOpen();
-              setUtilityMenuMode('full');
-              setUtilityMenuOpen(v => !v);
-              if (volumeWheelMenuTimerRef.current != null) {
-                window.clearTimeout(volumeWheelMenuTimerRef.current);
-                volumeWheelMenuTimerRef.current = null;
-              }
-              setSuppressOverflowTooltip(false);
-            }}
-            onWheel={handleVolumeWheel}
-            aria-label={t('player.moreOptions')}
-            data-tooltip={suppressOverflowTooltip ? undefined : t('player.moreOptions')}
+            type="button"
+            className={`player-btn player-btn-sm player-eq-btn${eqOpen ? ' active' : ''}`}
+            onClick={toggleEqualizer}
+            aria-label={t('player.equalizer')}
+            aria-pressed={eqOpen}
+            data-tooltip={t('player.equalizer')}
           >
-            <Ellipsis size={15} />
+            <SlidersVertical size={15} aria-hidden="true" />
           </button>
-        </div>
-      ) : (
-        <>
-          <ScrobbleActionButton
-            t={t}
-            className="player-btn player-btn-sm player-scrobble-btn"
-          />
-          <HubDevicePicker />
-          {isLayoutVisible('playbackRate') && (
-            <PlayerPlaybackRate t={t} />
-          )}
-
-          {isLayoutVisible('equalizer') && (
-            <button
-              className={`player-btn player-btn-sm player-eq-btn ${eqOpen ? 'active' : ''}`}
-              onClick={toggleEqualizer}
-              aria-label={t('player.equalizer')}
-              data-tooltip={t('player.equalizer')}
-            >
-              <SlidersVertical size={15} />
-            </button>
-          )}
-
-          {isLayoutVisible('miniPlayer') && (
-            <button
-              className="player-btn player-btn-sm"
-              onClick={() => openMiniPlayer().catch(() => {})}
-              aria-label={t('player.miniPlayer')}
-              data-tooltip={t('player.miniPlayer')}
-            >
-              <PictureInPicture2 size={15} />
-            </button>
-          )}
-
+        )}
+        {!utilityOverflow && (
           <PlayerVolume
             volume={volume}
             setVolume={setVolume}
@@ -336,14 +305,47 @@ export default function PlayerBar() {
             volumeFixed={volumeFixed}
             t={t}
           />
-        </>
-      )}
+        )}
+        <HubDevicePicker />
+        <button
+          type="button"
+          ref={utilityBtnRef}
+          className={`player-btn player-btn-sm${utilityMenuOpen ? ' active' : ''}`}
+          onClick={() => {
+            if (!utilityMenuOpen) prepareTransientUiOpen();
+            setUtilityMenuMode('full');
+            setUtilityMenuOpen(v => !v);
+            if (volumeWheelMenuTimerRef.current != null) {
+              window.clearTimeout(volumeWheelMenuTimerRef.current);
+              volumeWheelMenuTimerRef.current = null;
+            }
+            setSuppressOverflowTooltip(false);
+          }}
+          onWheel={utilityOverflow ? handleVolumeWheel : undefined}
+          aria-label={t('player.moreOptions')}
+          aria-expanded={utilityMenuOpen}
+          data-tooltip={suppressOverflowTooltip ? undefined : t('player.moreOptions')}
+        >
+          <Ellipsis size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={`player-btn player-btn-sm player-queue-btn${(queueOpen ?? isQueueVisible) ? ' active' : ''}`}
+          onClick={onToggleQueue ?? toggleQueue}
+          aria-label={t('queue.title')}
+          aria-expanded={queueOpen ?? isQueueVisible}
+          data-tooltip={t('queue.title')}
+        >
+          <ListMusic size={18} aria-hidden="true" />
+        </button>
+      </div>
 
       {utilityMenuOpen && (
         <PlayerOverflowMenu
           utilityMenuRef={utilityMenuRef}
           utilityMenuStyle={utilityMenuStyle}
           utilityMenuMode={utilityMenuMode}
+          showCompactUtilities={utilityOverflow}
           eqOpen={eqOpen}
           setEqOpen={setEqOpen}
           closeMenu={() => setUtilityMenuOpen(false)}

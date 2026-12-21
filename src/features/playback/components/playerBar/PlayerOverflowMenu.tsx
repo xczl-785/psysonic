@@ -15,6 +15,7 @@ interface Props {
   utilityMenuRef: React.RefObject<HTMLDivElement | null>;
   utilityMenuStyle: React.CSSProperties;
   utilityMenuMode: 'full' | 'volume';
+  showCompactUtilities: boolean;
   eqOpen: boolean;
   setEqOpen: (updater: boolean | ((v: boolean) => boolean)) => void;
   closeMenu: () => void;
@@ -31,7 +32,7 @@ interface Props {
 }
 
 export function PlayerOverflowMenu({
-  utilityMenuRef, utilityMenuStyle, utilityMenuMode,
+  utilityMenuRef, utilityMenuStyle, utilityMenuMode, showCompactUtilities,
   eqOpen, setEqOpen, closeMenu,
   volume, setVolume, premuteVolumeRef, showVolPct, setShowVolPct,
   handleVolume, handleVolumeWheel, volumeStyle, volumeFixed, t,
@@ -39,7 +40,7 @@ export function PlayerOverflowMenu({
   const layoutItems = usePlayerBarLayoutStore(s => s.items);
   const isLayoutVisible = (id: PlayerBarLayoutItemId) =>
     layoutItems.find(i => i.id === id)?.visible !== false;
-  const showEqualizer = isLayoutVisible('equalizer');
+  const showEqualizer = showCompactUtilities && isLayoutVisible('equalizer');
   const showMiniPlayer = isLayoutVisible('miniPlayer');
   const showPlaybackRate = isLayoutVisible('playbackRate');
   return createPortal(
@@ -81,7 +82,7 @@ export function PlayerOverflowMenu({
       {utilityMenuMode === 'full' && showPlaybackRate && (
         <PlayerPlaybackRateMenuSection t={t} />
       )}
-      <PlayerVolume
+      {(showCompactUtilities || utilityMenuMode === 'volume') && <PlayerVolume
         volume={volume}
         setVolume={setVolume}
         premuteVolumeRef={premuteVolumeRef}
@@ -95,7 +96,7 @@ export function PlayerOverflowMenu({
         sectionModifier="menu"
         wrapModifier={utilityMenuMode === 'volume' ? 'menu-only' : undefined}
         t={t}
-      />
+      />}
     </div>,
     document.body,
   );

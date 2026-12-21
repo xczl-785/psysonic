@@ -56,6 +56,7 @@ export const player = {
   equalizer: '均衡器',
   playbackRate: '速度',
   miniPlayer: '迷你播放器',
+  playbackMode: '播放模式',
   lyrics: '歌词',
   fsNowPlaying: '正在播放…',
   fsTrackPosition: '曲目 {{current}} / {{total}}',

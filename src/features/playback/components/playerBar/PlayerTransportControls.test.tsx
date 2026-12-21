@@ -33,6 +33,7 @@ function renderControls() {
       scheduleRemaining={null}
       transportAnchorRef={createRef<HTMLDivElement>()}
       playSlotRef={createRef<HTMLSpanElement>()}
+      lyricsAction={{ active: false, disabled: false, onClick: vi.fn() }}
       t={i18n.t}
     />,
   );

@@ -56,6 +56,7 @@ export const player = {
   equalizer: 'Equalizer',
   playbackRate: 'Playback speed',
   miniPlayer: 'Mini Player',
+  playbackMode: 'Playback Mode',
   lyrics: 'Lyrics',
   fsNowPlaying: 'Now playing…',
   fsTrackPosition: 'Track {{current}} / {{total}}',

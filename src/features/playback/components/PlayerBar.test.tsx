@@ -39,6 +39,7 @@ vi.mock('@/lib/api/subsonic', () => ({
 
 import PlayerBar from '@/features/playback/components/PlayerBar';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
+import { usePlayerBarLayoutStore } from '@/features/playback/store/playerBarLayoutStore';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useAuthStore } from '@/store/authStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
@@ -53,6 +54,7 @@ import {
 beforeEach(() => {
   vi.useFakeTimers();
   resetAllStores();
+  usePlayerBarLayoutStore.getState().reset();
   const id = useAuthStore.getState().addServer({
     name: 'T', url: 'https://x.test', username: 'u', password: 'p',
   });
@@ -74,14 +76,16 @@ describe('PlayerBar — render', () => {
     expect(getByLabelText('Music Player')).toBeInTheDocument();
   });
 
-  it('exposes Previous Track / Play / Next Track / Repeat / Stop controls when a track is loaded', () => {
+  it('exposes the main transport and keeps stop opt-in', () => {
     const track = makeTrack();
     usePlayerStore.setState({ currentTrack: track, isPlaying: false });
-    const { getByLabelText } = renderWithProviders(<PlayerBar />);
+    const { getByLabelText, queryByLabelText } = renderWithProviders(<PlayerBar />);
     expect(getByLabelText('Previous Track')).toBeInTheDocument();
     expect(getByLabelText('Play')).toBeInTheDocument();
     expect(getByLabelText('Next Track')).toBeInTheDocument();
-    expect(getByLabelText('Repeat')).toBeInTheDocument();
+    expect(getByLabelText('Playback Mode')).toBeInTheDocument();
+    expect(queryByLabelText('Stop')).toBeNull();
+    act(() => usePlayerBarLayoutStore.getState().toggleItem('stop'));
     expect(getByLabelText('Stop')).toBeInTheDocument();
   });
 
@@ -135,6 +139,9 @@ describe('PlayerBar — control wiring', () => {
     const { getByLabelText, rerender } = renderWithProviders(<PlayerBar />);
 
     expect(usePlayerStore.getState().repeatMode).toBe('off');
+    fireEvent.click(getByLabelText('Playback Mode'));
+    fireEvent.click(getByLabelText('Shuffle'));
+    expect(usePlayerStore.getState().shuffleMode).toBe(true);
     fireEvent.click(getByLabelText('Repeat'));
     expect(usePlayerStore.getState().repeatMode).toBe('all');
 
@@ -143,8 +150,31 @@ describe('PlayerBar — control wiring', () => {
     expect(usePlayerStore.getState().repeatMode).toBe('one');
   });
 
+  it('uses the shell queue callback and reflects the shell state', () => {
+    const onToggleQueue = vi.fn();
+    const previousVisibility = usePlayerStore.getState().isQueueVisible;
+    const { getByRole } = renderWithProviders(<PlayerBar onToggleQueue={onToggleQueue} queueOpen />);
+    const queue = getByRole('button', { name: 'Queue' });
+    expect(queue).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(queue);
+    expect(onToggleQueue).toHaveBeenCalledTimes(1);
+    expect(usePlayerStore.getState().isQueueVisible).toBe(previousVisibility);
+  });
+
+  it('cover and lyrics use the existing fullscreen open state', () => {
+    usePlayerStore.setState({ currentTrack: makeTrack() });
+    const { getByLabelText } = renderWithProviders(<PlayerBar />);
+    fireEvent.click(getByLabelText('Lyrics'));
+    expect(usePlayerStore.getState().isFullscreenOpen).toBe(true);
+    const cover = document.querySelector<HTMLButtonElement>('button.player-album-art-wrap');
+    expect(cover).not.toBeNull();
+    fireEvent.click(cover!);
+    expect(usePlayerStore.getState().isFullscreenOpen).toBe(false);
+  });
+
   it('clicking Stop calls stop()', () => {
     usePlayerStore.setState({ currentTrack: makeTrack(), isPlaying: true });
+    usePlayerBarLayoutStore.getState().toggleItem('stop');
     const stopSpy = vi.spyOn(usePlayerStore.getState(), 'stop');
 
     const { getByLabelText } = renderWithProviders(<PlayerBar />);

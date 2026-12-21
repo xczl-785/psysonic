@@ -105,12 +105,14 @@ export function PlayerTrackInfo({
   const offlineBrowseActive = useOfflineBrowseContext().active;
   const playerPolicy = useOfflineActionPolicy('playerBar', offlineBrowseActive);
 
+  const canExpand = currentTrack !== null && !isRadio && !showPreviewMeta;
+  const CoverControl = canExpand ? 'button' : 'div';
+
   return (
     <div className="player-track-info">
-      <div
+      <CoverControl
         className={`player-album-art-wrap${showBufferingOverlay && !isRadio && !showPreviewMeta ? ' playback-buffering' : ''}${currentTrack && !isRadio && !showPreviewMeta ? ' clickable' : ''}`}
-        onClick={() => !isRadio && !showPreviewMeta && currentTrack && toggleFullscreen()}
-        data-tooltip={!isRadio && !showPreviewMeta && currentTrack ? t('player.openFullscreen') : undefined}
+        {...(canExpand ? { type: 'button', onClick: toggleFullscreen, 'aria-label': t('player.openFullscreen'), 'data-tooltip': t('player.openFullscreen') } as const : {})}
       >
         {isRadio ? (
           radioCoverArtId && currentRadio ? (
@@ -156,7 +158,7 @@ export function PlayerTrackInfo({
         {showBufferingOverlay && !isRadio && !showPreviewMeta && (
           <PlaybackBufferingOverlay />
         )}
-      </div>
+      </CoverControl>
       <div className="player-track-meta">
         {showPreviewMeta && (
           <span className="player-preview-label" aria-label={t('player.previewActive')}>

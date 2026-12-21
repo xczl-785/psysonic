@@ -48,7 +48,7 @@ export interface PlayerBarLayoutItemConfig {
 }
 
 export const DEFAULT_PLAYER_BAR_LAYOUT_ITEMS: PlayerBarLayoutItemConfig[] = [
-  { id: 'stop',        visible: true },
+  { id: 'stop',        visible: false },
   { id: 'shuffle',     visible: true },
   { id: 'starRating',  visible: true },
   { id: 'favorite',    visible: true },

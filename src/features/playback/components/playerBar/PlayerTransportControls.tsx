@@ -1,5 +1,6 @@
-import React from 'react';
-import { Blend, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Sunrise } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { Blend, ListOrdered, MessageSquareText, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Square, Sunrise } from 'lucide-react';
 import { audioPreviewStop, audioPreviewStopSilent } from '@/lib/api/audio';
 import type { TFunction } from 'i18next';
 import type { PlayerState } from '@/features/playback/store/playerStoreTypes';
@@ -10,6 +11,7 @@ import { usePlaybackDelayPress } from '@/features/playback/hooks/usePlaybackDela
 import { usePlaybackScheduleRemaining } from '@/features/playback/utils/playbackScheduleFormat';
 import { usePlayerBarLayoutStore } from '@/features/playback/store/playerBarLayoutStore';
 import { skipToNextAlbum, skipToPreviousAlbum } from '@/features/playback/store/albumSkip';
+import { usePlayerBarAnchoredPopover } from '@/features/playback/hooks/usePlayerBarAnchoredPopover';
 import { albumSkipTooltip } from '@/features/playback/utils/albumSkipTooltip';
 
 type RepeatMode = PlayerState['repeatMode'];
@@ -31,13 +33,14 @@ interface Props {
   scheduleRemaining: ScheduleRemaining;
   transportAnchorRef: React.RefObject<HTMLDivElement | null>;
   playSlotRef: React.RefObject<HTMLSpanElement | null>;
+  lyricsAction: { disabled: boolean; active: boolean; onClick: () => void; glyph?: string };
   t: TFunction;
 }
 
 export function PlayerTransportControls({
   isPlaying, isRadio, isPreviewing, stop, previous, next, toggleRepeat, repeatMode,
   toggleShuffleMode, shuffleMode,
-  playPauseBind, scheduleRemaining, transportAnchorRef, playSlotRef, t,
+  playPauseBind, scheduleRemaining, transportAnchorRef, playSlotRef, lyricsAction, t,
 }: Props) {
   const autodjPhase = useAutodjTransitionUi(s => s.phase);
   const showAutodjTransition =
@@ -51,11 +54,20 @@ export function PlayerTransportControls({
     s => s.items.find(i => i.id === 'shuffle')?.visible !== false,
   );
 
+  const mode = usePlayerBarAnchoredPopover(230);
+  const modeIsOpen = mode.open && !isRadio;
+  const { popRef: modePopoverRef } = mode;
+  useEffect(() => {
+    if (modeIsOpen) modePopoverRef.current?.querySelector('button')?.focus();
+  }, [modeIsOpen, modePopoverRef]);
+  const repeatLabel = t(repeatMode === 'off' ? 'player.repeatOff' : repeatMode === 'all' ? 'player.repeatAll' : 'player.repeatOne');
+  const shuffleLabel = t(shuffleMode ? 'player.shuffleOn' : 'player.shuffleOff');
+
   return (
     <div className="player-buttons" ref={transportAnchorRef}>
       {showStop && (
         <button
-          className="player-btn player-btn-sm"
+          className="player-btn player-btn-sm player-stop-btn"
           onClick={() => {
             if (isPreviewing) {
               usePreviewStore.setState({ previewingId: null, previewingTrack: null, elapsed: 0 });
@@ -70,23 +82,46 @@ export function PlayerTransportControls({
           <Square size={14} fill="currentColor" />
         </button>
       )}
-      {showShuffle && (
-        <button
-          className="player-btn player-btn-sm"
-          onClick={toggleShuffleMode}
-          aria-label={t('player.shuffle')}
-          aria-pressed={shuffleMode}
-          data-tooltip={`${t('player.shuffle')}: ${shuffleMode ? t('player.shuffleOn') : t('player.shuffleOff')}`}
-          disabled={isRadio}
-          style={isRadio
-            ? { opacity: 0.3, pointerEvents: 'none' }
-            : { color: shuffleMode ? 'var(--accent)' : undefined }}
-        >
-          <Shuffle size={14} />
-        </button>
+      <button
+        type="button"
+        ref={mode.btnRef}
+        className={`player-btn player-btn-sm player-mode-btn${mode.open || (showShuffle && shuffleMode) || repeatMode !== 'off' ? ' active' : ''}`}
+        aria-label={t('player.playbackMode')}
+        aria-expanded={modeIsOpen}
+        data-tooltip={[repeatLabel, showShuffle ? shuffleLabel : undefined].filter(Boolean).join(' · ')}
+        onClick={mode.toggleOpen}
+        disabled={isRadio}
+      >
+        {showShuffle && shuffleMode ? <Shuffle size={16} /> : repeatMode === 'one' ? <Repeat1 size={16} />
+          : repeatMode === 'all' ? <Repeat size={16} /> : <ListOrdered size={16} />}
+      </button>
+      {modeIsOpen && createPortal(
+        <div className="player-overflow-menu player-mode-popover" ref={mode.popRef} style={mode.popStyle}>
+          {showShuffle && (
+            <button type="button"
+              className={`player-overflow-menu-btn${shuffleMode ? ' active' : ''}`}
+              aria-label={t('player.shuffle')}
+              aria-pressed={shuffleMode}
+              onClick={toggleShuffleMode}
+            >
+              <Shuffle size={14} aria-hidden="true" />
+              {t('player.shuffle')}: {shuffleLabel}
+            </button>
+          )}
+          <button type="button"
+            className={`player-overflow-menu-btn${repeatMode !== 'off' ? ' active' : ''}`}
+            aria-label={t('player.repeat')}
+            aria-pressed={repeatMode !== 'off'}
+            onClick={toggleRepeat}
+          >
+            {repeatMode === 'one' ? <Repeat1 size={14} aria-hidden="true" /> : <Repeat size={14} aria-hidden="true" />}
+            {t('player.repeat')}: {repeatLabel}
+          </button>
+        </div>,
+        document.body,
       )}
       <button
-        className="player-btn"
+        className="player-btn player-prev-btn"
         onClick={e => (e.altKey ? skipToPreviousAlbum() : previous())}
         aria-label={t('player.prev')}
         data-tooltip={albumSkipTooltip(t, 'prev')}
@@ -146,7 +181,7 @@ export function PlayerTransportControls({
         </button>
       </span>
       <button
-        className="player-btn"
+        className="player-btn player-next-btn"
         onClick={e => (e.altKey ? skipToNextAlbum() : next())}
         aria-label={t('player.next')}
         data-tooltip={albumSkipTooltip(t, 'next')}
@@ -156,16 +191,15 @@ export function PlayerTransportControls({
         <SkipForward size={19} />
       </button>
       <button
-        className="player-btn player-btn-sm"
-        onClick={toggleRepeat}
-        aria-label={t('player.repeat')}
-        data-tooltip={`${t('player.repeat')}: ${repeatMode === 'off' ? t('player.repeatOff') : repeatMode === 'all' ? t('player.repeatAll') : t('player.repeatOne')}`}
-        disabled={isRadio}
-        style={isRadio
-          ? { opacity: 0.3, pointerEvents: 'none' }
-          : { color: repeatMode !== 'off' ? 'var(--accent)' : undefined }}
+        type="button"
+        className={`player-btn player-btn-sm player-lyrics-btn${lyricsAction.active ? ' active' : ''}`}
+        aria-label={t('player.lyrics')}
+        aria-pressed={lyricsAction.active}
+        data-tooltip={t('player.lyrics')}
+        onClick={lyricsAction.onClick}
+        disabled={lyricsAction.disabled}
       >
-        {repeatMode === 'one' ? <Repeat1 size={14} /> : <Repeat size={14} />}
+        {lyricsAction.glyph ?? <MessageSquareText size={15} aria-hidden="true" />}
       </button>
     </div>
   );
