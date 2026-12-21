@@ -31,8 +31,9 @@ pub(super) struct LocalTrack {
 pub(super) fn collect(
     folders: &[LocalFolder],
     known: &BTreeMap<PathBuf, usize>,
-) -> Result<(Vec<LocalTrack>, usize), String> {
+) -> Result<(Vec<LocalTrack>, Vec<(String, String)>, usize), String> {
     let mut tracks = Vec::new();
+    let mut directories = Vec::new();
     let mut skipped = 0;
     for (root_index, root) in folders.iter().enumerate() {
         let root_path = Path::new(&root.path);
@@ -48,6 +49,14 @@ pub(super) fn collect(
                     .map_err(|e| format!("{}: {e}", path.display()))?;
                 if kind.is_dir() {
                     if known.get(&path).is_none_or(|owner| *owner == root_index) {
+                        if let Ok(relative) = path.strip_prefix(root_path)
+                            && let Some(relative) = relative.to_str()
+                        {
+                            directories.push((
+                                root.id.clone(),
+                                relative.replace(std::path::MAIN_SEPARATOR, "/"),
+                            ));
+                        }
                         stack.push(path);
                     }
                 } else if kind.is_file() {
@@ -83,7 +92,7 @@ pub(super) fn collect(
         }
     }
     tracks.sort_unstable_by(|a, b| a.id.cmp(&b.id));
-    Ok((tracks, skipped))
+    Ok((tracks, directories, skipped))
 }
 
 fn read_track(

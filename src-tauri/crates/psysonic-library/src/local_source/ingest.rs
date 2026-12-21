@@ -7,6 +7,7 @@ pub(super) fn publish(
     server_id: &str,
     folders: &[LocalFolder],
     tracks: &[LocalTrack],
+    directories: &[(String, String)],
 ) -> Result<(), String> {
     let now = unix_ms();
     store.with_conn_mut("local_source.publish", |conn| {
@@ -27,6 +28,16 @@ pub(super) fn publish(
             )?;
         }
         {
+            let mut directory = tx.prepare_cached(
+                "INSERT INTO local_library_directory (server_id,root_id,path,parent,name)
+                 VALUES (?1,?2,?3,?4,?5)",
+            )?;
+            for (root, path) in directories {
+                let (parent, name) = path.rsplit_once('/').unwrap_or(("", path));
+                directory.execute(params![server_id, root, path, parent, name])?;
+            }
+        }
+        {
             let mut upsert = tx.prepare_cached(
                 "INSERT INTO track (server_id,id,title,artist,artist_id,album,album_id,album_artist,
                     duration_sec,track_number,disc_number,year,genre,suffix,bit_rate,size_bytes,
@@ -44,8 +55,8 @@ pub(super) fn publish(
                     synced_at=excluded.synced_at, raw_json=excluded.raw_json, deleted=0",
             )?;
             let mut original = tx.prepare_cached(
-                "INSERT INTO local_track_file (server_id,track_id,root_id,path,file_revision)
-                 VALUES (?1,?2,?3,?4,?5)",
+                "INSERT INTO local_track_file (server_id,track_id,root_id,path,file_revision,directory)
+                 VALUES (?1,?2,?3,?4,?5,?6)",
             )?;
             let mut artists = tx.prepare_cached(
                 "INSERT INTO artist (server_id,id,name,name_sort,name_fold,synced_at)
@@ -78,7 +89,8 @@ pub(super) fn publish(
                     track.suffix, track.bit_rate, track.size, track.relative_path, track.root_id,
                     track.modified_ms, now, raw,
                 ])?;
-                original.execute(params![server_id, track.id, track.root_id, track.path, track.revision])?;
+                let directory = track.relative_path.rsplit_once('/').map_or("", |(parent, _)| parent);
+                original.execute(params![server_id, track.id, track.root_id, track.path, track.revision, directory])?;
                 if let Some(genre) = track.genre.as_ref() {
                     crate::genre_tags::replace_track_genre_rows(
                         &tx, server_id, &track.id, Some(&track.album_id), Some(&track.root_id),

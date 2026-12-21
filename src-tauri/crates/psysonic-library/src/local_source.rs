@@ -15,6 +15,8 @@ use sha2::{Digest, Sha256};
 use crate::LibraryStore;
 
 mod artwork;
+mod directory;
+pub use directory::{LocalDirectory, LocalTrackDirectory, list_directory, track_directory};
 mod ingest;
 mod scan;
 #[cfg(test)]
@@ -110,8 +112,8 @@ pub fn refresh(
         folders.push(folder);
     }
 
-    let (tracks, skipped_count) = scan::collect(&folders, &known)?;
-    ingest::publish(store, server_id, &folders, &tracks)?;
+    let (tracks, directories, skipped_count) = scan::collect(&folders, &known)?;
+    ingest::publish(store, server_id, &folders, &tracks, &directories)?;
     Ok(LocalScanResult {
         folders,
         track_count: u32::try_from(tracks.len()).unwrap_or(u32::MAX),

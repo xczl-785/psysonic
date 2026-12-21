@@ -171,3 +171,61 @@ fn album_artwork_is_source_owned_cached_and_refreshed_without_writing_images() {
     refresh(&store, SOURCE, &roots).unwrap();
     assert!(cover(&store, SOURCE, &album_id).unwrap().is_none());
 }
+
+#[test]
+fn folder_index_browses_exact_children_and_retires_removed_paths() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("Songs");
+    let nested = root.join("Live_%").join("东京");
+    fs::create_dir_all(&nested).unwrap();
+    fs::create_dir(root.join("Empty")).unwrap();
+    fs::write(root.join("Home.wav"), wav(1)).unwrap();
+    fs::write(nested.join("Stage.wav"), wav(1)).unwrap();
+    let roots = [root.display().to_string()];
+    let store = LibraryStore::open_in_memory();
+    let scan = refresh(&store, SOURCE, &roots).unwrap();
+    let id = &scan.folders[0].id;
+    let first = list_directory(&store, SOURCE, id, "").unwrap();
+    assert_eq!(
+        first
+            .directories
+            .iter()
+            .map(|d| d.name.as_str())
+            .collect::<Vec<_>>(),
+        ["Empty", "Live_%"]
+    );
+    assert_eq!(first.tracks[0].title, "Home");
+    assert_eq!(first.tracks.len(), 1);
+    let second = list_directory(&store, SOURCE, id, "Live_%").unwrap();
+    assert_eq!(second.directories[0].path, "Live_%/东京");
+    assert!(second.tracks.is_empty());
+    let leaf = list_directory(&store, SOURCE, id, &second.directories[0].path).unwrap();
+    assert_eq!(leaf.tracks[0].title, "Stage");
+    let track = leaf.tracks[0].id.as_str();
+    let location = track_directory(&store, SOURCE, track).unwrap().unwrap();
+    assert_eq!(location.root_id, *id);
+    assert_eq!(location.relative_dir, "Live_%/东京");
+    for path in ["/", "../", "Live_X/东京", root.to_str().unwrap()] {
+        let result = list_directory(&store, SOURCE, id, path).unwrap();
+        assert!(result.tracks.is_empty() && result.directories.is_empty());
+    }
+    let other = "local-00000000-0000-0000-0000-000000000000";
+    assert!(
+        list_directory(&store, other, id, "")
+            .unwrap()
+            .directories
+            .is_empty()
+    );
+    assert!(track_directory(&store, other, track).unwrap().is_none());
+    assert!(list_directory(&store, "https://example.test", id, "").is_err());
+    fs::remove_dir_all(root.join("Live_%")).unwrap();
+    refresh(&store, SOURCE, &roots).unwrap();
+    assert!(track_directory(&store, SOURCE, track).unwrap().is_none());
+    assert_eq!(
+        list_directory(&store, SOURCE, id, "")
+            .unwrap()
+            .directories
+            .len(),
+        1
+    );
+}

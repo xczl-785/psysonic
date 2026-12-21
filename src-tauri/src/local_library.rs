@@ -76,3 +76,33 @@ mod lyrics_tests {
         std::fs::remove_dir_all(tmp).unwrap();
     }
 }
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_directory(
+    runtime: State<'_, LibraryRuntime>,
+    server_key: String,
+    root_id: String,
+    relative_dir: String,
+) -> Result<local_source::LocalDirectory, String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::list_directory(&store, &server_key, &root_id, &relative_dir)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn local_library_track_directory(
+    runtime: State<'_, LibraryRuntime>,
+    server_key: String,
+    track_id: String,
+) -> Result<Option<local_source::LocalTrackDirectory>, String> {
+    let store = Arc::clone(&runtime.store);
+    tauri::async_runtime::spawn_blocking(move || {
+        local_source::track_directory(&store, &server_key, &track_id)
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}

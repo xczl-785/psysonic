@@ -112,6 +112,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(tauri_specta::collect_commands![
             local_library::local_library_refresh,
             local_library::local_library_lyrics,
+            local_library::local_library_directory,
+            local_library::local_library_track_directory,
             local_cover::local_library_cover,
             crate::lib_commands::app_api::core::greet,
             psysonic_library::browse_support::library_get_catalog_year_bounds,
@@ -602,6 +604,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             local_library::local_library_refresh,
             local_library::local_library_lyrics,
+            local_library::local_library_directory,
+            local_library::local_library_track_directory,
             local_cover::local_library_cover,
             greet,
             theme_import::import_theme_zip,
