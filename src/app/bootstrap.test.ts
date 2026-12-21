@@ -164,9 +164,9 @@ describe('applyThemeAtStartup', () => {
   const setPersistedTheme = (state: Record<string, unknown>) =>
     localStorage.setItem('psysonic_theme', JSON.stringify({ state, version: 1 }));
 
-  it('does nothing when there is no persisted theme', () => {
+  it('applies the same dark default before React when there is no persisted theme', () => {
     applyThemeAtStartup();
-    expect(document.documentElement.getAttribute('data-theme')).toBeNull();
+    expect(document.documentElement.getAttribute('data-theme')).toBe('netease-dark');
   });
 
   it('sets data-theme to the active theme (scheduler off)', () => {
