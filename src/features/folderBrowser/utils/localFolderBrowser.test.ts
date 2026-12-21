@@ -31,6 +31,6 @@ describe('native folder browser', () => {
     const track = entryToTrack({ id: 'track', serverId: 'local-profile', title: 'Demo', album: 'Studio', isDir: false });
     const result = await revealLocalTrack(track, roots);
     expect(result?.map(column => column.name)).toEqual(['', 'b', 'Disc 2', 'Live']);
-    expect(result?.at(-1)?.selectedKey).toBe(folderBrowserEntryKey(track));
+    expect(result?.[result.length - 1]?.selectedKey).toBe(folderBrowserEntryKey(track));
   });
 });
