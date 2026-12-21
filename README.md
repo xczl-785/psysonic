@@ -101,6 +101,12 @@ Configure more than one server and pick the music folders you care about across 
 
 Shared music shows up once instead of once per server, and nothing gets thrown away doing it: every track keeps its real owner, so streaming, artwork, metadata and edits always go to the server that actually holds the file. One queue can mix tracks from different servers, and each item resolves against its own.
 
+## Native local music folders (this fork)
+
+At first launch choose **Local library**, then select one or more music folders. No server or account is required. Browse and search the imported albums, artists and songs, or open **Folders** to browse the physical directory tree. Use **Settings → Servers → Local library** to add or remove directories and refresh after a change. Audio is played directly from the original files; removing a directory or clearing app caches does not modify them. A same-name `.lrc` or supported embedded lyrics can be read without enabling online providers.
+
+The existing Subsonic login remains available. Native folder playback is independent of the optional [Windows loopback Navidrome setup](server/README.md). See the [native library scope](capabilities/library-and-search.md#lib-04-原生曲库按用户所选根目录扫描并发布索引) and [follow-up limits](docs/deferred/README.md#原生本地曲库).
+
 ## ⚡ Local Library — Instant, and Almost Offline
 
 **A local index of your whole collection, so the app stays fast no matter what your connection does.**
