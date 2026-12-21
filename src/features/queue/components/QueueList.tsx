@@ -1,3 +1,4 @@
+import { isLocalSourceKey } from '@/lib/server/serverBaseUrl';
 import React, { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Heart, Play } from 'lucide-react';
@@ -306,7 +307,7 @@ export function QueueList({
         <div className="queue-item-duration">
           {formatTrackTime(track.duration)}
         </div>
-        {showFavoriteButton && (() => {
+        {showFavoriteButton && !isLocalSourceKey(base?.serverId ?? track.serverId ?? '') && (() => {
           const starred = ownedOverrideValue(starredOverrides, track) ?? !!track.starred;
           return (
             <button
