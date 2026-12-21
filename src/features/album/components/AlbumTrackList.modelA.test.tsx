@@ -161,7 +161,7 @@ describe('AlbumTrackList — offline grid', () => {
     const header = container.querySelector('.tl-header') as HTMLElement;
     const cells = header.querySelectorAll('.tl-head-cell');
     expect([...cells].map(c => c.getAttribute('data-tl-col'))).toEqual(['num', 'title', 'rating', 'duration']);
-    expect(header.style.gridTemplateColumns).toBe('60px 272px 120px 92px');
+    expect(header.style.gridTemplateColumns).toBe('60px 272px 120px 112px');
   });
 });
 
